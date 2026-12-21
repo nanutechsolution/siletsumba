@@ -166,12 +166,12 @@
 
             @role('admin|editor|super-admin')
                 <section class="adm-card p-4 sm:p-5" aria-labelledby="ai-settings-prompts">
-                    <h2 id="ai-settings-prompts" class="adm-section-title">Template Prompt</h2>
+                    <h2 id="ai-settings-prompts" class="adm-section-title">Template Gaya Redaksi</h2>
                     <p class="mt-1 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                        Kelola template gaya redaksi yang dipakai AI Article Writer. Data prompt lama tetap dipertahankan.
+                        Kelola panduan gaya penulisan yang dipakai AI Article Writer. Data prompt lama tetap dipertahankan dan tetap kompatibel.
                     </p>
                     <a href="{{ route('admin.prompts.index') }}" class="adm-btn adm-btn-sm adm-btn-secondary mt-3 w-full">
-                        <x-admin.icon name="sparkles" class="h-4 w-4" /> Kelola Template Prompt
+                        <x-admin.icon name="sparkles" class="h-4 w-4" /> Kelola Template Gaya Redaksi
                     </a>
                 </section>
             @endrole

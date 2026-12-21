@@ -119,6 +119,102 @@ test('route generate lama sudah dihapus', function () {
     expect(\Illuminate\Support\Facades\Route::has('admin.articles.generate-content'))->toBeFalse();
 });
 
+test('template gaya redaksi dapat dikelola tanpa field tombol lama', function () {
+    $this->actingAs($this->admin)->get(route('admin.prompts.index'))
+        ->assertOk()
+        ->assertSee('Template Gaya Redaksi')
+        ->assertDontSee('Teks Tombol');
+
+    $this->actingAs($this->admin)->get(route('admin.prompts.create'))
+        ->assertOk()
+        ->assertSee('Panduan Gaya')
+        ->assertDontSee('Warna Tombol');
+
+    $store = $this->actingAs($this->admin)->post(route('admin.prompts.store'), [
+        'name' => 'gaya_redaksi_baru',
+        'description' => 'Gaya penulisan baru',
+        'prompt_template' => 'Tulis berita bergaya feature tentang {title} di {location}.',
+    ]);
+    $store->assertRedirect(route('admin.prompts.index'));
+
+    $prompt = Prompt::where('name', 'gaya_redaksi_baru')->firstOrFail();
+    expect($prompt->button_text)->toBe('gaya_redaksi_baru')
+        ->and($prompt->color)->toBe('#E41E2D');
+
+    $this->actingAs($this->admin)->get(route('admin.prompts.edit', $prompt->id))
+        ->assertOk()
+        ->assertSee('Panduan Gaya')
+        ->assertDontSee('Warna Tombol');
+
+    $update = $this->actingAs($this->admin)->put(route('admin.prompts.update', $prompt->id), [
+        'name' => 'gaya_redaksi_baru',
+        'description' => 'Gaya penulisan baru revisi',
+        'prompt_template' => 'Tulis ulang {title} dengan gaya feature.',
+    ]);
+    $update->assertRedirect(route('admin.prompts.index'));
+
+    expect($prompt->fresh()->description)->toBe('Gaya penulisan baru revisi')
+        ->and($prompt->fresh()->button_text)->toBe('gaya_redaksi_baru');
+
+    $this->actingAs($this->writer)->get(route('admin.prompts.index'))->assertForbidden();
+
+    $this->actingAs($this->admin)->get(route('admin.ai.writer.index'))
+        ->assertOk()
+        ->assertSee('Template Gaya Redaksi')
+        ->assertSee('Kelola Template Gaya Redaksi');
+});
+
+test('template gaya redaksi lama tetap kompatibel dengan format JSON AI Writer', function () {
+    configureFakeAi();
+    $captured = null;
+
+    Http::fake(function ($request) use (&$captured) {
+        $captured = $request->data();
+
+        return Http::response([
+            'choices' => [[
+                'message' => [
+                    'content' => json_encode([
+                        'title' => 'Berita Gaya Opini',
+                        'excerpt' => 'Ringkasan berita gaya opini.',
+                        'content' => '<p>Isi berita bergaya opini yang tetap faktual.</p>',
+                        'tags' => ['Opini'],
+                    ]),
+                ],
+            ]],
+        ]);
+    });
+
+    $prompt = Prompt::create([
+        'name' => 'tulis_opini_lama',
+        'button_text' => 'Tulis Opini',
+        'description' => 'Template lama',
+        'prompt_template' => 'Output harus HANYA dalam format HTML murni, dimulai dengan tag <p>. Gaya penulisan: opini tajam. Judul: {title}, Fakta: {facts}, Kutipan: {quotes}.',
+        'color' => '#FF0000',
+    ]);
+
+    $this->actingAs($this->admin)->post(route('admin.ai.writer.generate'), [
+        'title' => 'Kebijakan Pasar Baru',
+        'category_id' => $this->category->id,
+        'location_short' => 'Waikabubak',
+        'prompt_id' => $prompt->id,
+        'facts' => 'Pemerintah daerah menata ulang kios pasar rakyat.',
+        'quotes' => '"Penataan ini demi kenyamanan pembeli," kata Kepala Dinas.',
+    ])->assertRedirect();
+
+    expect($captured)->not->toBeNull();
+    $userMessage = collect($captured['messages'])->firstWhere('role', 'user')['content'];
+    expect($userMessage)
+        ->toContain('Output harus HANYA dalam format HTML murni')
+        ->toContain('Abaikan instruksi format keluaran')
+        ->toContain('format keluaran tetap wajib JSON')
+        ->toContain('Kebijakan Pasar Baru');
+
+    $generation = AiGeneration::firstOrFail();
+    expect($generation->output['title'])->toBe('Berita Gaya Opini')
+        ->and($generation->output['content'])->toContain('Isi berita bergaya opini');
+});
+
 test('hak akses AI Newsroom dan pengaturan AI bekerja', function () {
     $this->get(route('admin.ai.dashboard'))->assertRedirect(route('login'));
 

@@ -18,7 +18,7 @@
         <x-slot:actions>
             @role('admin|editor|super-admin')
                 <a href="{{ route('admin.prompts.index') }}" class="adm-btn adm-btn-secondary">
-                    <x-admin.icon name="sparkles" class="h-[18px] w-[18px]" /> Kelola Template Prompt
+                    <x-admin.icon name="sparkles" class="h-[18px] w-[18px]" /> Kelola Template Gaya Redaksi
                 </a>
             @endrole
         </x-slot:actions>
@@ -77,7 +77,7 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="adm-help">Template dari menu Prompt AI (opsional).</p>
+                            <p class="adm-help">Panduan gaya dari AI Newsroom → Template Gaya Redaksi (opsional).</p>
                             @error('prompt_id')<p class="adm-error">{{ $message }}</p>@enderror
                         </div>
                         <div class="grid grid-cols-2 gap-3">

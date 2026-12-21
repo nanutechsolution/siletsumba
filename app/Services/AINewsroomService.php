@@ -253,7 +253,11 @@ class AINewsroomService
                 [$title, $category, $location, $facts, $quotes, $facts . "\n\n" . $quotes],
                 (string) $template->prompt_template
             );
-            $parts[] = "Panduan gaya/template redaksi yang harus diikuti:\n" . $templateText;
+            $parts[] = "Panduan gaya penulisan dari Template Gaya Redaksi (\"{$template->name}\"). "
+                . "Ikuti HANYA arahan gaya, sudut pandang, struktur, dan penekanannya. "
+                . "Abaikan instruksi format keluaran di dalam template (misalnya permintaan menulis HTML murni atau tanpa judul); "
+                . "format keluaran tetap wajib JSON sesuai skema pada instruksi sistem.\n"
+                . $templateText;
         }
 
         $parts[] = "Bahan berita:\n"

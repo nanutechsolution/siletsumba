@@ -32,15 +32,18 @@ class PromptController extends Controller
     {
         $validatedData = $request->validate([
             'name' => 'required|string|max:255|unique:prompts,name',
-            'button_text' => 'required|string|max:255',
+            'button_text' => 'nullable|string|max:255',
             'description' => 'required|string',
             'prompt_template' => 'required|string',
-            'color' => 'required|string|max:7',
+            'color' => 'nullable|string|max:100',
         ]);
+
+        $validatedData['button_text'] = trim((string) ($validatedData['button_text'] ?? '')) ?: $validatedData['name'];
+        $validatedData['color'] = trim((string) ($validatedData['color'] ?? '')) ?: '#E41E2D';
 
         Prompt::create($validatedData);
 
-        return redirect()->route('admin.prompts.index')->with('success', 'Prompt berhasil ditambahkan.');
+        return redirect()->route('admin.prompts.index')->with('success', 'Template gaya redaksi berhasil ditambahkan.');
     }
 
     /**
@@ -58,15 +61,22 @@ class PromptController extends Controller
     {
         $validatedData = $request->validate([
             'name' => 'required|string|max:255|unique:prompts,name,' . $prompt->id,
-            'button_text' => 'required|string|max:255',
+            'button_text' => 'nullable|string|max:255',
             'description' => 'required|string',
             'prompt_template' => 'required|string',
-            'color' => 'required|string|max:7',
+            'color' => 'nullable|string|max:100',
         ]);
+
+        if (!array_key_exists('button_text', $validatedData) || trim((string) $validatedData['button_text']) === '') {
+            $validatedData['button_text'] = $prompt->button_text ?: $validatedData['name'];
+        }
+        if (!array_key_exists('color', $validatedData) || trim((string) $validatedData['color']) === '') {
+            $validatedData['color'] = $prompt->color ?: '#E41E2D';
+        }
 
         $prompt->update($validatedData);
 
-        return redirect()->route('admin.prompts.index')->with('success', 'Prompt berhasil diperbarui.');
+        return redirect()->route('admin.prompts.index')->with('success', 'Template gaya redaksi berhasil diperbarui.');
     }
 
     /**
@@ -75,6 +85,6 @@ class PromptController extends Controller
     public function destroy(Prompt $prompt)
     {
         $prompt->delete();
-        return redirect()->route('admin.prompts.index')->with('success', 'Prompt berhasil dihapus.');
+        return redirect()->route('admin.prompts.index')->with('success', 'Template gaya redaksi berhasil dihapus.');
     }
 }
