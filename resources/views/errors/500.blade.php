@@ -1,5 +1,10 @@
 @extends('welcome')
 
+@php
+    $isErrorPage = true;
+    $metaRobots = 'noindex, nofollow';
+@endphp
+
 @section('content')
     <div class="min-h-[80vh] flex flex-col items-center justify-center text-center px-4">
 

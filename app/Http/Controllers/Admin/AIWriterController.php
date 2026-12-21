@@ -162,6 +162,7 @@ class AIWriterController extends Controller
 
         if ($tags !== []) {
             $article->tags()->sync($tags);
+            \Illuminate\Support\Facades\Cache::forget(\App\Http\Controllers\SitemapController::CACHE_KEY);
         }
 
         $generation->update([

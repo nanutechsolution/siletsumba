@@ -63,7 +63,7 @@
                     <div class="mt-5 flex items-center gap-3 border-y border-stone-200 py-3 dark:border-stone-800">
                         <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
                             @if ($article->user?->hasMedia('profile_photos'))
-                            <img src="{{ $article->user->getFirstMediaUrl('profile_photos', 'small') }}" alt="{{ $article->user->name }}" class="h-full w-full object-cover" loading="lazy">
+                            <img src="{{ $article->user->getFirstMediaUrl('profile_photos', 'small') }}" alt="{{ $article->user->name }}" width="40" height="40" class="h-full w-full object-cover" loading="lazy">
                             @else
                             <span class="flex h-full w-full items-center justify-center text-sm font-semibold text-stone-600 dark:text-stone-300">{{ strtoupper(mb_substr($article->user->name ?? 'R', 0, 1)) }}</span>
                             @endif
@@ -87,9 +87,11 @@
 
                 {{-- Gambar utama: penuh lebar di HP --}}
                 @if ($gambar)
+                @php $gambarDims = \App\Support\MediaImage::dimensions($gambar); @endphp
                 <figure class="-mx-4 mt-5 sm:mx-0">
                     <img src="{{ $gambar->getUrl('responsive') }}" srcset="{{ $gambar->getSrcset('responsive') }}"
                         sizes="(max-width: 1024px) 100vw, 800px" alt="{{ $judulPolos }}"
+                        @if ($gambarDims) width="{{ $gambarDims['width'] }}" height="{{ $gambarDims['height'] }}" @endif
                         class="h-auto w-full bg-stone-200 object-cover sm:rounded-lg dark:bg-stone-800"
                         loading="eager" fetchpriority="high" decoding="async">
                 </figure>
@@ -121,6 +123,22 @@
                         <a href="{{ route('tags.show', $tag->slug) }}" class="rounded-full bg-stone-200 px-3 py-1.5 text-sm text-stone-700 hover:bg-silet-red hover:text-white dark:bg-stone-800 dark:text-stone-300">#{{ $tag->name }}</a>
                         @endforeach
                     </div>
+                    @endif
+
+                    {{-- Berita terkait (internal linking) --}}
+                    @if ($related->isNotEmpty())
+                    <section class="mt-8 rounded-xl border border-stone-200 p-4 dark:border-stone-800" aria-label="Berita terkait">
+                        <h2 class="text-sm font-semibold uppercase tracking-[0.14em]">Berita terkait</h2>
+                        <ul class="mt-3 divide-y divide-stone-200 dark:divide-stone-800">
+                            @foreach ($related as $item)
+                            <li>
+                                <a href="{{ route('articles.show', $item->slug) }}" class="block py-3 font-serif text-base font-semibold leading-snug hover:text-silet-red">
+                                    {{ strip_tags($item->title) }}
+                                </a>
+                            </li>
+                            @endforeach
+                        </ul>
+                    </section>
                     @endif
 
                     {{-- Aksi: suka, komentar, bagikan --}}

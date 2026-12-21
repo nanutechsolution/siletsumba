@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Models\Category;
 use App\Models\Page;
+use App\Models\Tag;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Sitemap\Sitemap;
@@ -35,6 +37,36 @@ class SitemapController extends Controller
                             ->setLastModificationDate($article->updated_at)
                             ->setPriority(0.8)
                             ->setChangeFrequency('daily')
+                    );
+                });
+
+            // Kategori yang memiliki artikel terbit
+            Category::whereHas('articles', function ($query) {
+                $query->where('status', 'published');
+            })
+                ->orderBy('name')
+                ->get()
+                ->each(function (Category $category) use ($sitemap) {
+                    $sitemap->add(
+                        Url::create(route('articles.category', $category->slug))
+                            ->setLastModificationDate($category->updated_at)
+                            ->setPriority(0.7)
+                            ->setChangeFrequency('weekly')
+                    );
+                });
+
+            // Tag yang memiliki artikel terbit
+            Tag::whereHas('articles', function ($query) {
+                $query->where('status', 'published');
+            })
+                ->orderBy('name')
+                ->get()
+                ->each(function (Tag $tag) use ($sitemap) {
+                    $sitemap->add(
+                        Url::create(route('tags.show', $tag->slug))
+                            ->setLastModificationDate($tag->updated_at)
+                            ->setPriority(0.5)
+                            ->setChangeFrequency('weekly')
                     );
                 });
 

@@ -150,6 +150,9 @@
         @case('download')
             <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             @break
+        @case('history')
+            <path d="M12 8v4l3 3m6-3a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5" />
+            @break
         @default
             <circle cx="12" cy="12" r="9" />
     @endswitch

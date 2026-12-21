@@ -24,7 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // 404 Not Found
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             try {
-                $trending = Article::orderBy('views', 'desc')->take(6)->get();
+                $trending = Article::with(['category', 'media'])
+                    ->where('status', 'published')
+                    ->orderBy('views', 'desc')
+                    ->take(6)
+                    ->get();
             } catch (\Throwable $err) {
                 $trending = collect();
             }

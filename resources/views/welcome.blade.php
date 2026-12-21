@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,13 +42,23 @@
     {{-- Ads: lazy-load supaya tidak mengganggu LCP --}}
     <script>
         window.addEventListener('load', () => {
-            requestIdleCallback(() => {
+            const loadAds = () => {
+                if (document.querySelector('script[data-silet-adsense]')) {
+                    return;
+                }
                 const s = document.createElement('script');
                 s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1183290597740176";
                 s.async = true;
                 s.crossOrigin = "anonymous";
+                s.dataset.siletAdsense = '1';
                 document.body.appendChild(s);
-            });
+            };
+
+            if ('requestIdleCallback' in window) {
+                window.requestIdleCallback(loadAds, { timeout: 3000 });
+            } else {
+                setTimeout(loadAds, 1);
+            }
         });
     </script>
 </head>

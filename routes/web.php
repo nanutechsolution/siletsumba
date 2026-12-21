@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdController;
 use App\Http\Controllers\Admin\AIEditorController;
 use App\Http\Controllers\Admin\AIFactCheckController;
@@ -36,7 +37,9 @@ Route::get('/kategori/{slug}', [HomeController::class, 'getArticlesByCategory'])
 Route::post('comments', [CommentController::class, 'store'])->name('comments.store');
 Route::get('/tags/{slug}', [HomeController::class, 'getByTag'])->name('tags.show');
 Route::get('/tag/{slug}', function (string $slug) {
-    return redirect()->to('/tags/' . rawurlencode($slug), 301);
+    $target = \App\Models\SlugRedirect::targetUrl('/tags/' . $slug);
+
+    return redirect()->to($target ?? '/tags/' . rawurlencode($slug), 301);
 })->name('tags.legacy');
 Route::get('/page/{slug}', [PageController::class, 'show'])->name('page.show');
 Route::get('/artikel/{slug}/next', [ArticleController::class, 'nextPart'])->name('articles.next_part');
@@ -178,6 +181,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
         // Settings
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
+
+        // Log Aktivitas (audit trail)
+        Route::get('activity-log', [ActivityLogController::class, 'index'])->name('activity.index');
     });
 });
 

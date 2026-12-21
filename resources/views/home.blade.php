@@ -3,7 +3,12 @@
 @php
     $waktu = fn ($a) => ($a->scheduled_at ?? $a->created_at)->diffForHumans();
     $ringkas = fn ($a, $n = 150) => $a->excerpt ?: Str::limit(strip_tags($a->content), $n);
+    $isFirstPage = max(1, (int) request()->query('page', 1)) <= 1;
 @endphp
+
+@if (!isset($category) && !isset($tag))
+<h1 class="sr-only">{{ $siteName ?? 'Silet Sumba' }} - Berita Terbaru Sumba</h1>
+@endif
 
 {{-- Judul halaman kategori (dipakai saat route kategori memakai view ini) --}}
 @isset($category)
@@ -13,21 +18,33 @@
 </div>
 @endisset
 
-@if (!$hero)
+@isset($tag)
+<div class="mb-6 border-b-2 border-stone-900 pb-3 dark:border-stone-100">
+    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">Topik</p>
+    <h1 class="font-serif text-3xl font-bold">Tag: {{ $tag->name }}</h1>
+</div>
+@endisset
+
+@if (!$hero && $latestArticles->isEmpty())
 <div class="rounded-lg border border-dashed border-stone-300 p-10 text-center text-stone-500 dark:border-stone-700">
     Belum ada berita yang terbit.
 </div>
 @else
 
+@if ($hero && $isFirstPage)
 {{-- ===== Baris 1: berita utama + terbaru ===== --}}
 <section class="grid gap-8 lg:grid-cols-12">
     <article class="lg:col-span-8">
         <a href="{{ route('articles.show', $hero->slug) }}" class="group block" aria-label="Baca berita: {{ $hero->title }}">
             <div class="img-placeholder relative aspect-[16/10] overflow-hidden rounded-lg">
                 @if ($hero->hasMedia('images'))
-                @php $heroMedia = $hero->getFirstMedia('images'); @endphp
+                @php
+                    $heroMedia = $hero->getFirstMedia('images');
+                    $heroDims = \App\Support\MediaImage::dimensions($heroMedia);
+                @endphp
                 <img src="{{ $heroMedia->getUrl('responsive') }}" srcset="{{ $heroMedia->getSrcset('responsive') }}"
                     sizes="(max-width: 1024px) 100vw, 800px" alt="{{ $hero->title }}"
+                    @if ($heroDims) width="{{ $heroDims['width'] }}" height="{{ $heroDims['height'] }}" @endif
                     class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                     loading="eager" fetchpriority="high" decoding="async">
                 @endif
@@ -77,6 +94,7 @@
         </div>
     </aside>
 </section>
+@endif
 @endif
 
 {{-- ===== Baris 2: daftar berita + terpopuler ===== --}}

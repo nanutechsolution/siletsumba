@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -12,7 +15,50 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class Article extends Model implements HasMedia
 {
-    use HasFactory, InteractsWithMedia, SoftDeletes;
+    use HasFactory, InteractsWithMedia, LogsActivity, SoftDeletes {
+        LogsActivity::buildChanges as protected buildLoggedChanges;
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('article')
+            ->logOnly([
+                'title',
+                'slug',
+                'status',
+                'scheduled_at',
+                'excerpt',
+                'content',
+                'category_id',
+                'is_breaking',
+                'location_short',
+                'user_id',
+                'published_by',
+                'updated_by',
+            ])
+            ->logOnlyDirty()
+            ->dontLogIfAttributesChangedOnly(['views'])
+            ->dontLogEmptyChanges();
+    }
+
+    /**
+     * Ringkas konten HTML agar log tidak menyimpan seluruh isi artikel.
+     */
+    protected function buildChanges(string $processingEvent): array
+    {
+        $changes = $this->buildLoggedChanges($processingEvent);
+
+        foreach (['attributes', 'old'] as $bucket) {
+            if (isset($changes[$bucket]['content']) && is_string($changes[$bucket]['content'])) {
+                $text = strip_tags($changes[$bucket]['content']);
+                $text = trim((string) preg_replace('/\s+/', ' ', $text));
+                $changes[$bucket]['content'] = Str::limit($text, 120);
+            }
+        }
+
+        return $changes;
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -136,11 +182,9 @@ class Article extends Model implements HasMedia
         // pisahkan per paragraf
         $paragraphs = array_filter(explode('</p>', $content), fn($p) => trim(strip_tags($p)) !== '');
 
-        // template iklan
+        // template iklan (script AdSense dimuat sekali dari layout utama)
         $adsHtml = <<<HTML
 <div style="margin: 20px 0;">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1183290597740176"
-        crossorigin="anonymous"></script>
     <ins class="adsbygoogle"
         style="display:block; text-align:center;"
         data-ad-layout="in-article"

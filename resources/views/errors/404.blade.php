@@ -1,5 +1,10 @@
 @extends('welcome')
 
+@php
+    $isErrorPage = true;
+    $metaRobots = 'noindex, follow';
+@endphp
+
 @section('content')
     <div class="min-h-[80vh] flex flex-col items-center justify-center text-center px-4 relative">
 
@@ -30,21 +35,24 @@
             <div class="w-full max-w-5xl">
                 <h2 class="text-2xl font-bold mb-4 text-gray-800 dark:text-white">Berita Populer</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                    @foreach ($trending as $article)
-                        <a href="{{ route('articles.show', $article->slug) }}"
+                    @foreach ($trending as $trendingArticle)
+                        <a href="{{ route('articles.show', $trendingArticle->slug) }}"
                             class="group block bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden transform transition hover:-translate-y-1 hover:shadow-xl">
                             <div class="relative aspect-[16/9]">
-                                <img src="{{ $article->image_url ?? 'https://via.placeholder.com/300x200' }}"
-                                    alt="{{ $article->title }}"
+                                @if ($trendingArticle->hasMedia('images'))
+                                <img src="{{ $trendingArticle->getFirstMediaUrl('images', 'thumb') }}"
+                                    alt="{{ $trendingArticle->title }}"
+                                    loading="lazy" decoding="async"
                                     class="w-full h-full object-cover group-hover:brightness-90 transition duration-300">
+                                @endif
                                 <span class="absolute top-2 left-2 text-white text-xs px-2 py-1 rounded font-semibold"
-                                    style="background-color: {{ $article->category->color ?? '#FF0000' }};">
-                                    {{ $article->category->name ?? 'Umum' }}
+                                    style="background-color: {{ $trendingArticle->category->color ?? '#FF0000' }};">
+                                    {{ $trendingArticle->category->name ?? 'Umum' }}
                                 </span>
                             </div>
                             <div class="p-3">
                                 <h3 class="font-medium text-sm line-clamp-2 group-hover:text-red-600 transition">
-                                    {{ $article->title }}
+                                    {{ $trendingArticle->title }}
                                 </h3>
                             </div>
                         </a>

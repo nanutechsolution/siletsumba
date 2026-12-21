@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -81,7 +82,16 @@ class UserEdit extends Component
         $this->user->update($data);
 
         // Sync role Spatie
+        $beforeRoles = $this->user->getRoleNames()->values()->all();
         $this->user->syncRoles([$this->role]);
+        $afterRoles = $this->user->getRoleNames()->values()->all();
+
+        if ($beforeRoles !== $afterRoles) {
+            AuditLogger::record($this->user, 'user', 'role_changed', 'Mengubah role pengguna', [
+                'old_roles' => $beforeRoles,
+                'new_roles' => $afterRoles,
+            ]);
+        }
 
         session()->flash('success', 'Pengguna berhasil diperbarui ✅');
         return redirect()->route('admin.users.index');

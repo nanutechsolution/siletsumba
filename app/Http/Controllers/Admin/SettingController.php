@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class SettingController extends Controller
@@ -83,6 +84,8 @@ class SettingController extends Controller
             $setting->clearMediaCollection('site_logo_url');
             $setting->addMediaFromRequest('site_logo_url')->toMediaCollection('site_logo_url');
         }
+
+        Cache::forget(Setting::CACHE_KEY);
 
         return redirect()->route('admin.settings.index')
             ->with('success', 'Pengaturan berhasil diperbarui.');

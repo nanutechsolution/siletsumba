@@ -71,7 +71,7 @@
             @php
             $logoUrl = $siteLogoUrl ?? asset('images/logo-fallback.png');
             @endphp
-            <img src="{{ $logoUrl }}" alt="Logo {{ $settings['site_name']?->value ?? 'Silet Sumba' }}" class="h-10 w-10 flex-shrink-0 rounded object-cover md:h-14 md:w-14">
+            <img src="{{ $logoUrl }}" alt="Logo {{ $settings['site_name']?->value ?? 'Silet Sumba' }}" width="56" height="56" class="h-10 w-10 flex-shrink-0 rounded object-cover md:h-14 md:w-14">
             <div class="min-w-0">
                 <p class="truncate font-serif text-2xl font-bold leading-none tracking-tight text-silet-red md:text-4xl">
                     {{ $settings['site_name']?->value ?? 'Silet Sumba' }}
@@ -139,7 +139,7 @@
             :class="scrolled ? 'mr-3 max-w-[11rem] opacity-100' : 'mr-0 max-w-0 opacity-0'"
             :tabindex="scrolled ? 0 : -1" :aria-hidden="scrolled ? 'false' : 'true'">
             @if ($logoUrl)
-            <img src="{{ $logoUrl }}" alt="" class="h-7 w-7 flex-shrink-0 rounded object-cover">
+            <img src="{{ $logoUrl }}" alt="" width="28" height="28" class="h-7 w-7 flex-shrink-0 rounded object-cover">
             @endif
             <span class="font-serif text-lg font-bold leading-none tracking-tight text-silet-red">{{ $settings['site_name']?->value ?? 'Silet Sumba' }}</span>
         </a>

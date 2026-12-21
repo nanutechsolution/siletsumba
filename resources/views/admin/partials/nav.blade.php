@@ -131,6 +131,12 @@
                     <x-admin.icon name="settings" class="h-[18px] w-[18px] shrink-0" />
                     <span class="truncate">Pengaturan</span>
                 </a>
+                <a href="{{ route('admin.activity.index') }}"
+                    class="{{ $link(request()->routeIs('admin.activity.*')) }}"
+                    @if (request()->routeIs('admin.activity.*')) aria-current="page" @endif>
+                    <x-admin.icon name="history" class="h-[18px] w-[18px] shrink-0" />
+                    <span class="truncate">Log Aktivitas</span>
+                </a>
             </div>
         </div>
     @endrole

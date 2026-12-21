@@ -109,6 +109,48 @@ php artisan migrate
 
 Menambahkan tabel `comment_notifications` dan kolom nullable `users.phone`; tidak menghapus data lama.
 
+## Log Aktivitas (Audit Trail)
+
+Setiap tindakan penting redaksi dicatat otomatis ke tabel `activity_log` memakai
+`spatie/laravel-activitylog` dan dapat dilihat di menu **Admin -> Sistem -> Log Aktivitas**
+(`/admin/activity-log`). Halaman ini hanya bisa diakses role `admin` dan `super-admin`.
+
+### Yang dicatat
+
+- **Model** (hanya perubahan kolom yang benar-benar berubah / dirty):
+  `Article` (log `article`), `Category` (`category`), `Tag` (`tag`), `Page` (`page`),
+  `Setting` (`setting`), `User` (`user`), dan `Comment` (`comment`, khusus moderasi/ubah/hapus —
+  komentar publik baru tidak dicatat agar log tidak penuh).
+- **Kenaikan `views` artikel tidak dicatat** (`dontLogIfAttributesChangedOnly(['views'])`).
+- **Sesi**: event `login` dan `logout` dicatat di log `auth` beserta IP dan user agent.
+- **Hak akses**: perubahan role/izin langsung pengguna dicatat sebagai `role_changed` /
+  `permission_changed` di log `user` (relasi Spatie tidak memicu event model).
+- **Data sensitif tidak pernah disimpan**: `password`, `remember_token`, `two_factor_secret`,
+  dan `two_factor_recovery_codes` dikecualikan lewat `config/activitylog.php`.
+
+### Fitur halaman
+
+- Ringkasan: total aktivitas, aktivitas hari ini, 7 hari terakhir, dan jumlah sesi masuk
+  (kartu dapat diklik untuk memfilter).
+- Filter: kata kunci (pelaku, judul berita, nama pengguna, keterangan), jenis aksi, jenis data,
+  rentang tanggal, dan urutan terbaru/terlama. Filter aktif dapat dilepas satu per satu.
+- Tampilan mobile-first (kartu) dan tabel desktop, dengan detail perubahan format
+  `nilai lama -> nilai baru`; perubahan yang panjang diringkas dan bisa dibuka.
+
+### Migrasi, retensi, dan konfigurasi
+
+```bash
+php artisan migrate                 # membuat tabel activity_log
+php artisan schedule:work           # (lokal) agar pembersihan otomatis berjalan
+php artisan activitylog:clean       # hapus manual log lebih tua dari clean_after_days
+```
+
+- Penjadwal harian (`routes/console.php`) menjalankan `activitylog:clean`; default retensi
+  365 hari (`config/activitylog.php` -> `clean_after_days`).
+- Nonaktifkan sementara pencatatan dengan `ACTIVITYLOG_ENABLED=false` di `.env` lalu
+  `php artisan config:clear`.
+- Subjek yang sudah di-soft-delete tetap ditampilkan (`include_soft_deleted_subjects = true`).
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

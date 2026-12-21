@@ -213,6 +213,7 @@ class AdminArticleController extends Controller
             return $newTag->id;
         })->toArray();
         $article->tags()->sync($tags);
+        \Illuminate\Support\Facades\Cache::forget(\App\Http\Controllers\SitemapController::CACHE_KEY);
 
         // Upload image
         if ($request->hasFile('image')) {
@@ -359,6 +360,7 @@ class AdminArticleController extends Controller
             return $newTag->id;
         })->toArray();
         $article->tags()->sync($tags);
+        \Illuminate\Support\Facades\Cache::forget(\App\Http\Controllers\SitemapController::CACHE_KEY);
 
         // Hapus gambar lama
         if (! empty($validated['delete_images'])) {

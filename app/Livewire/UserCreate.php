@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -54,6 +55,11 @@ class UserCreate extends Component
 
         // Assign role pakai Spatie
         $user->assignRole($this->role);
+
+        AuditLogger::record($user, 'user', 'role_changed', 'Mengubah role pengguna', [
+            'old_roles' => [],
+            'new_roles' => [$this->role],
+        ]);
 
         session()->flash('success', 'Pengguna berhasil ditambahkan. ✅');
         return redirect()->route('admin.users.index');

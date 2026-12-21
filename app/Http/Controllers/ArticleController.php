@@ -32,8 +32,16 @@ class ArticleController extends Controller
     {
         $article = Article::where('slug', $slug)
             ->where('status', 'published')
-            ->with(['category', 'tags'])
-            ->firstOrFail();
+            ->with(['category', 'tags', 'user', 'media'])
+            ->first();
+
+        if (! $article) {
+            if ($target = \App\Models\SlugRedirect::targetUrl('/berita/' . $slug)) {
+                return redirect()->to($target, 301);
+            }
+
+            abort(404);
+        }
         $ip = $request->ip();
         $expiresAt = now()->addHours(24);
         $cacheKey = 'article_view_' . $article->id . '_' . $ip;
@@ -44,16 +52,24 @@ class ArticleController extends Controller
             }
             Cache::put($cacheKey, true, $expiresAt);
         }
-        $categories = Category::whereHas('articles', function ($q) {
-            $q->where('status', 'published');
-        })->get();
         // ambil artikel terkait (misal kategori sama)
-        $related = Article::where('category_id', $article->category_id)
+        $related = Article::with(['category', 'media'])
+            ->where('category_id', $article->category_id)
             ->where('id', '!=', $article->id)
             ->where('status', 'published')
             ->latest()
-            ->take(1)
+            ->take(4)
             ->get();
+
+        if ($related->isEmpty()) {
+            $related = Article::with(['category', 'media'])
+                ->where('id', '!=', $article->id)
+                ->where('status', 'published')
+                ->latest()
+                ->take(4)
+                ->get();
+        }
+
         $popular = Article::where('status', 'published')
             ->orderBy('views', 'desc')
             ->take(5)
@@ -63,7 +79,7 @@ class ArticleController extends Controller
             ->take(5)
             ->get();
 
-        return view('articles.show', compact('article', 'related', 'latest', 'popular', 'categories'));
+        return view('articles.show', compact('article', 'related', 'latest', 'popular'));
     }
 
 
@@ -111,14 +127,22 @@ class ArticleController extends Controller
             $searchLog->update(['last_searched_at' => now()]);
         }
 
-        $queryBuilder = Article::query()->with(['category', 'tags'])
+        $queryBuilder = Article::query()->with(['category', 'media'])
             ->where('status', 'published');
 
         if ($query) {
-            $queryBuilder->whereRaw(
-                "MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE)",
-                [$query]
-            );
+            if (DB::connection()->getDriverName() === 'mysql') {
+                $queryBuilder->whereRaw(
+                    "MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE)",
+                    [$query]
+                );
+            } else {
+                $like = '%' . $query . '%';
+                $queryBuilder->where(function ($builder) use ($like) {
+                    $builder->where('title', 'like', $like)
+                        ->orWhere('content', 'like', $like);
+                });
+            }
         }
 
         if ($categorySlug) {
@@ -137,6 +161,9 @@ class ArticleController extends Controller
         // Cache hasil search 1 menit
         $cacheKey = 'search:' . md5($query . $categorySlug . $sort . $request->get('page', 1));
         $articles = cache()->remember($cacheKey, 60, fn() => $queryBuilder->paginate(5)->withQueryString());
+        if (max(1, (int) $request->query('page', 1)) > max(1, $articles->lastPage())) {
+            abort(404);
+        }
 
         // Trending articles bulan ini (cache 5 menit)
         $trendingArticles = cache()->remember(
@@ -169,7 +196,9 @@ class ArticleController extends Controller
                 ->take(5)
                 ->get()
         );
-        $categories = Category::whereHas('articles')->get();
+        $categories = Category::whereHas('articles', function ($q) {
+            $q->where('status', 'published');
+        })->get();
 
         $end = microtime(true);
         $searchTime = number_format($end - $start, 2);
@@ -211,11 +240,11 @@ class ArticleController extends Controller
         $paragraphs = explode('</p>', $article->full_content);
         $nextContent = array_slice($paragraphs, $offset, 5); // ambil 5 paragraf berikutnya
 
-        return view('articles.show_next', [
+        return response()->view('articles.show_next', [
             'article' => $article,
             'content' => $nextContent,
             'nextOffset' => $offset + 5,
-        ]);
+        ])->header('X-Robots-Tag', 'noindex, follow');
     }
 
 }
