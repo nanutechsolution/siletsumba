@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Services\FonnteService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,16 @@ class ProfileUpdateRequest extends FormRequest
                 'email',
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:30',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (filled($value) && ! FonnteService::isValidPhone((string) $value)) {
+                        $fail('Nomor WhatsApp tidak valid. Gunakan format 08xx atau 628xx.');
+                    }
+                },
             ],
         ];
     }

@@ -206,6 +206,8 @@
                             <x-admin.icon name="plus" class="h-4 w-4" /> Tulis
                         </a>
 
+                        @include('admin.partials.comment-notifications')
+
                         <button type="button" onclick="window.toggleAdminTheme && window.toggleAdminTheme()"
                             class="adm-icon-btn" aria-label="Ganti mode terang/gelap" title="Ganti tema">
                             <x-admin.icon name="sun" class="h-5 w-5 hidden dark:block" />

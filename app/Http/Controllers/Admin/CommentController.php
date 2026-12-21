@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
+use App\Models\CommentNotification;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -13,13 +14,39 @@ class CommentController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
+        $focusId = $request->integer('focus') ?: null;
+        $user = $request->user();
+
+        // Membuka notifikasi (link ?focus=ID) menandai notifikasi komentar itu sudah dibaca.
+        if ($focusId && $user && $user->isModerator()) {
+            $focusComment = Comment::find($focusId);
+
+            if ($focusComment && $focusComment->status === 'pending') {
+                $notification = CommentNotification::firstOrCreate(
+                    [
+                        'comment_id' => $focusComment->id,
+                        'user_id' => $user->id,
+                        'channel' => CommentNotification::CHANNEL_DATABASE,
+                    ],
+                    [
+                        'status' => CommentNotification::STATUS_SENT,
+                        'sent_at' => now(),
+                    ]
+                );
+
+                if (! $notification->read_at) {
+                    $notification->forceFill(['read_at' => now()])->save();
+                }
+            }
+        }
+
         $comments = Comment::with('article')
             ->latest()
             ->paginate(15);
 
-        return view('admin.comments.index', compact('comments'));
+        return view('admin.comments.index', compact('comments', 'focusId'));
     }
 
     /**

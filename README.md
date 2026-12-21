@@ -33,6 +33,82 @@ Untuk mengaktifkan fitur "Lupa Password" lewat email di server live, lengkapi ko
 (`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`)
 lalu jalankan `php artisan config:clear`.
 
+## Notifikasi Komentar (In-App, WhatsApp, Email)
+
+Saat pembaca mengirim komentar valid (lolos filter spam, status `pending`), sistem membuat
+notifikasi moderasi untuk role Spatie `admin`, `editor`, dan `super-admin`. Role `writer` tidak
+menerima dan tidak dapat mengakses notifikasi redaksi.
+
+### 1. Notifikasi in-app
+
+- Selalu aktif tanpa konfigurasi tambahan dan tetap berjalan walau Fonnte/email mati.
+- Ikon lonceng + badge jumlah komentar pending tampil di topbar seluruh halaman admin untuk moderator.
+- Dropdown menampilkan maksimal 5 komentar pending terbaru: nama pengirim, judul artikel, waktu masuk,
+  status, penanda unread/read ("Baru" + titik merah), tautan langsung ke halaman moderasi, dan tombol
+  "Tandai semua dibaca". Membuka notifikasi (`?focus=ID`) otomatis menandai notifikasi tersebut dibaca.
+- Badge pending dihitung langsung dari tabel `comments`, sehingga otomatis berubah setelah komentar
+  disetujui/ditolak. Otorisasi dicek di backend (middleware role + `isModerator()`).
+
+### 2. Notifikasi WhatsApp (Fonnte)
+
+Isi `.env` berikut lalu jalankan `php artisan config:clear`:
+
+```dotenv
+FONNTE_TOKEN=token-fonnte-anda
+HP_ADMIN=62812xxxxxxx          # opsional: fallback untuk admin/super-admin yang belum punya nomor
+FONNTE_TIMEOUT=10
+COMMENT_NOTIFICATION_WHATSAPP=true
+```
+
+- Nomor penerima utama diambil dari kolom `users.phone`, yang dapat diisi lewat menu **Profil ->
+  Nomor WhatsApp** (dinormalisasi ke format `628...`). Bila admin/super-admin belum mengisi nomor,
+  `HP_ADMIN` dipakai sebagai fallback. Editor tanpa nomor valid tidak dikirimi WhatsApp.
+- Nomor tidak valid, role writer, komentar spam, dan komentar yang sudah ditolak tidak dikirimi notifikasi.
+- Pesan hanya berisi nama pengirim, judul artikel, waktu, status pending, dan tautan moderasi.
+  Isi komentar lengkap dan email pengirim tidak pernah dimasukkan ke pesan eksternal.
+- API key Fonnte hanya dibaca dari config di server dan tidak pernah ditulis ke log/respons.
+
+### 3. Notifikasi email (opsional)
+
+Email hanya diantrekan bila mailer benar-benar dikonfigurasi (misalnya `MAIL_MAILER=smtp`).
+Nilai `MAIL_MAILER=log` atau `array` dianggap belum dikonfigurasi sehingga tidak mengantrekan email.
+Aktif/nonaktifkan lewat `COMMENT_NOTIFICATION_EMAIL=true|false`.
+
+### 4. Queue dan worker (wajib untuk notifikasi eksternal)
+
+Pengiriman WhatsApp/email selalu melalui job `App\Jobs\SendCommentNotification` di queue
+`notifications` (dapat diubah lewat `COMMENT_NOTIFICATION_QUEUE`), sehingga request penyimpanan
+komentar tidak menunggu API eksternal. Job memakai `tries=3`, `backoff=10,30,60` detik, mencatat
+status `queued/sent/failed/skipped` + error di tabel `comment_notifications`, dan tidak mengirim ulang
+notifikasi yang sudah `sent` (unik per komentar + penerima + channel).
+
+Pastikan `.env` produksi memakai queue persisten, misalnya:
+
+```dotenv
+QUEUE_CONNECTION=database
+```
+
+Lalu jalankan worker di server (disarankan lewat Supervisor/systemd agar otomatis hidup kembali):
+
+```bash
+php artisan queue:work --queue=notifications,default --tries=3
+# setelah deploy/perubahan kode:
+php artisan queue:restart
+```
+
+Tanpa worker yang berjalan, notifikasi in-app tetap muncul tetapi WhatsApp/email akan tertahan di
+tabel `jobs`. Kegagalan permanen dapat diperiksa di tabel `failed_jobs` atau dengan
+`php artisan queue:failed` / `php artisan queue:retry all`. Log pengiriman ada di
+`storage/logs/laravel.log` (tanpa token Fonnte).
+
+### 5. Migrasi database
+
+```bash
+php artisan migrate
+```
+
+Menambahkan tabel `comment_notifications` dan kolom nullable `users.phone`; tidak menghapus data lama.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

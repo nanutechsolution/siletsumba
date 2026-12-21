@@ -93,6 +93,16 @@
             @endif
         </div>
 
+        <div>
+            <x-input-label for="phone" :value="__('Nomor WhatsApp')" />
+            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)"
+                placeholder="08xxxxxxxxxx" autocomplete="tel" />
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {{ __('Opsional. Dipakai untuk notifikasi moderasi komentar bagi admin/editor.') }}
+            </p>
+            <x-input-error class="mt-2" :messages="$errors->get('phone')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Simpan') }}</x-primary-button>
             @if (session('status') === 'profile-updated')

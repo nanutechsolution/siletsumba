@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AISeoController;
 use App\Http\Controllers\Admin\AISettingsController;
 use App\Http\Controllers\Admin\AIWriterController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
+use App\Http\Controllers\Admin\CommentNotificationController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PromptController;
 use App\Http\Controllers\Admin\SettingController;
@@ -149,6 +150,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
         Route::resource('comments', AdminCommentController::class)->except(['show', 'create', 'store']);
         Route::post('comments/{comment}/approve', [AdminCommentController::class, 'approve'])->name('comments.approve');
         Route::post('comments/{comment}/reject', [AdminCommentController::class, 'reject'])->name('comments.reject');
+        Route::post('notifications/read-all', [CommentNotificationController::class, 'readAll'])
+            ->name('comment-notifications.read-all');
     });
 
     // ========================================================

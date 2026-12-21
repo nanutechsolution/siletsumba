@@ -23,6 +23,7 @@ class User extends Authenticatable implements HasMedia
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
         'role',
         'bio',
@@ -69,6 +70,18 @@ class User extends Authenticatable implements HasMedia
     public function isWriter(): bool
     {
         return $this->role === 'writer';
+    }
+
+    /**
+     * Apakah user termasuk moderator redaksi (admin, editor, atau super-admin)?
+     */
+    public function isModerator(): bool
+    {
+        try {
+            return $this->hasAnyRole(config('comment_notifications.roles', ['admin', 'editor', 'super-admin']));
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     public function articles()

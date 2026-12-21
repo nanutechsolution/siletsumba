@@ -16,7 +16,8 @@
     {{-- Mobile cards --}}
     <div class="space-y-3 md:hidden">
         @forelse ($comments as $comment)
-            <article class="adm-card p-4">
+            <article data-comment-id="{{ $comment->id }}"
+                class="adm-card p-4 {{ ($focusId ?? null) === $comment->id ? 'ring-2 ring-silet-red/40' : '' }}">
                 <div class="flex items-start gap-3">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400">
                         <x-admin.icon name="user" class="h-[18px] w-[18px]" />
@@ -92,7 +93,7 @@
                 </thead>
                 <tbody>
                     @forelse ($comments as $comment)
-                        <tr>
+                        <tr data-comment-id="{{ $comment->id }}" class="{{ ($focusId ?? null) === $comment->id ? 'bg-red-50/60 dark:bg-red-500/[0.06]' : '' }}">
                             <td>
                                 <div class="flex items-center gap-2.5">
                                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400">
@@ -174,5 +175,16 @@
         <div class="mt-5">
             {{ $comments->links('admin.partials.pagination') }}
         </div>
+    @endif
+
+    @if ($focusId)
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const target = document.querySelector('[data-comment-id="{{ (int) $focusId }}"]:not([style*="display: none"])');
+                if (target) {
+                    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
+            });
+        </script>
     @endif
 </x-admin-layout>

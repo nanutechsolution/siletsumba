@@ -43,6 +43,7 @@ return [
     'fonnte' => [
         'token' => env('FONNTE_TOKEN'),
         'admin_phone' => env('HP_ADMIN'),
+        'timeout' => env('FONNTE_TIMEOUT', 10),
     ],
 
     /*
