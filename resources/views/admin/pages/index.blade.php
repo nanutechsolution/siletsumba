@@ -1,99 +1,120 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Manajemen Halaman') }}
-        </h2>
-    </x-slot>
+<x-admin-layout title="Halaman Statis">
+    <x-admin.page-header
+        eyebrow="Konten"
+        title="Manajemen Halaman"
+        description="Kelola halaman statis seperti Tentang Kami, Redaksi, dan Pedoman Media Siber.">
+        <x-slot:actions>
+            <a href="{{ route('admin.pages.create') }}" class="adm-btn adm-btn-primary">
+                <x-admin.icon name="plus" class="h-[18px] w-[18px]" /> Tambah Halaman
+            </a>
+        </x-slot:actions>
+    </x-admin.page-header>
 
-    <div class="container mx-auto px-4 py-6">
-        <a href="{{ route('admin.pages.create') }}"
-            class="inline-block px-4 py-2 mb-4 text-sm font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 transition">
-            Tambah Halaman
-        </a>
-
-        @if (session('success'))
-            <div class="p-3 mb-4 text-green-800 bg-green-200 rounded-lg dark:bg-green-800 dark:text-green-100">
-                {{ session('success') }}
+    {{-- Mobile cards --}}
+    <div class="space-y-3 md:hidden">
+        @forelse ($pages as $page)
+            <article class="adm-card p-4">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400">
+                        <x-admin.icon name="page" class="h-5 w-5" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <x-status-badge :status="$page->status" />
+                            @if ($page->show_in_footer)
+                                <span class="adm-chip bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400">Footer</span>
+                            @endif
+                        </div>
+                        <h3 class="mt-1.5 font-display text-[15px] font-semibold leading-snug text-stone-900 dark:text-stone-100">{{ $page->title }}</h3>
+                        <p class="mt-0.5 truncate text-[11px] text-stone-400">/page/{{ $page->slug }}</p>
+                    </div>
+                </div>
+                <div class="mt-3.5 grid grid-cols-2 gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+                    <a href="{{ route('admin.pages.edit', $page) }}" class="adm-btn adm-btn-sm adm-btn-secondary w-full">
+                        <x-admin.icon name="edit" class="h-4 w-4" /> Edit
+                    </a>
+                    <form action="{{ route('admin.pages.destroy', $page) }}" method="POST"
+                        onsubmit="return confirm('Yakin ingin menghapus halaman ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="adm-btn adm-btn-sm adm-btn-danger-soft w-full">
+                            <x-admin.icon name="trash" class="h-4 w-4" /> Hapus
+                        </button>
+                    </form>
+                </div>
+            </article>
+        @empty
+            <div class="adm-card px-5 py-12 text-center">
+                <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-400 dark:bg-white/5">
+                    <x-admin.icon name="page" class="h-6 w-6" />
+                </span>
+                <p class="mt-3 text-sm font-medium text-stone-600 dark:text-stone-300">Belum ada halaman statis.</p>
+                <a href="{{ route('admin.pages.create') }}" class="adm-btn adm-btn-primary adm-btn-sm mt-3">Tambah halaman</a>
             </div>
-        @endif
+        @endforelse
+    </div>
 
-        {{-- Table untuk desktop --}}
-        <div class="hidden sm:block overflow-x-auto bg-white dark:bg-gray-800 rounded-lg shadow">
-            <table class="w-full text-left border-collapse">
-                <thead class="bg-gray-100 dark:bg-gray-700">
+    {{-- Desktop table --}}
+    <div class="adm-card hidden overflow-hidden md:block">
+        <div class="adm-table-wrap">
+            <table class="adm-table min-w-[680px]">
+                <thead>
                     <tr>
-                        <th class="px-4 py-2 text-gray-700 dark:text-gray-200">Judul</th>
-                        <th class="px-4 py-2 text-gray-700 dark:text-gray-200">Slug</th>
-                        <th class="px-4 py-2 text-gray-700 dark:text-gray-200">Status</th>
-                        <th class="px-4 py-2 text-gray-700 dark:text-gray-200">Aksi</th>
+                        <th>Halaman</th>
+                        <th>Status</th>
+                        <th>Footer</th>
+                        <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($pages as $page)
-                        <tr class="border-t dark:border-gray-600">
-                            <td class="px-4 py-2 text-gray-800 dark:text-gray-100">{{ $page->title }}</td>
-                            <td class="px-4 py-2 text-gray-600 dark:text-gray-300">{{ $page->slug }}</td>
-                            <td class="px-4 py-2">
-                                <span
-                                    class="px-2 py-1 text-xs font-semibold rounded-lg 
-                                    {{ $page->status == 'published' ? 'bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100' : 'bg-gray-200 text-gray-700 dark:bg-gray-600 dark:text-gray-200' }}">
-                                    {{ ucfirst($page->status) }}
-                                </span>
+                    @forelse ($pages as $page)
+                        <tr>
+                            <td>
+                                <p class="font-semibold text-stone-900 dark:text-stone-100">{{ $page->title }}</p>
+                                <p class="mt-0.5 text-[11px] text-stone-400">/page/{{ $page->slug }}</p>
                             </td>
-                            <td class="px-4 py-2">
-                                <a href="{{ route('admin.pages.edit', $page) }}"
-                                    class="inline-block px-3 py-1 text-xs font-semibold text-white bg-yellow-500 rounded hover:bg-yellow-600 transition">
-                                    Edit
-                                </a>
-                                <form action="{{ route('admin.pages.destroy', $page) }}" method="POST" class="inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button onclick="return confirm('Yakin hapus?')"
-                                        class="px-3 py-1 text-xs font-semibold text-white bg-red-600 rounded hover:bg-red-700 transition">
-                                        Hapus
-                                    </button>
-                                </form>
+                            <td>
+                                <x-status-badge :status="$page->status" />
+                            </td>
+                            <td>
+                                @if ($page->show_in_footer)
+                                    <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Ya</span>
+                                @else
+                                    <span class="text-xs text-stone-400">Tidak</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <a href="{{ route('admin.pages.edit', $page) }}" class="adm-icon-btn !h-9 !w-9" title="Edit" aria-label="Edit {{ $page->title }}">
+                                        <x-admin.icon name="edit" class="h-4 w-4" />
+                                    </a>
+                                    <form action="{{ route('admin.pages.destroy', $page) }}" method="POST"
+                                        onsubmit="return confirm('Yakin ingin menghapus halaman ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="adm-icon-btn !h-9 !w-9 hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-500/10"
+                                            title="Hapus" aria-label="Hapus {{ $page->title }}">
+                                            <x-admin.icon name="trash" class="h-4 w-4" />
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-12 text-center">
+                                <p class="text-sm text-stone-500 dark:text-stone-400">Belum ada halaman statis.</p>
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
-
-        {{-- Card untuk mobile --}}
-        <div class="space-y-4 sm:hidden">
-            @foreach ($pages as $page)
-                <div class="p-4 bg-white rounded-lg shadow dark:bg-gray-800">
-                    <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">{{ $page->title }}</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Slug: {{ $page->slug }}</p>
-                    <p class="mt-1">
-                        <span
-                            class="px-2 py-1 text-xs font-semibold rounded-lg 
-                            {{ $page->status == 'published' ? 'bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100' : 'bg-gray-200 text-gray-700 dark:bg-gray-600 dark:text-gray-200' }}">
-                            {{ ucfirst($page->status) }}
-                        </span>
-                    </p>
-                    <div class="mt-3 flex space-x-2">
-                        <a href="{{ route('admin.pages.edit', $page) }}"
-                            class="flex-1 px-3 py-1 text-center text-xs font-semibold text-white bg-yellow-500 rounded hover:bg-yellow-600 transition">
-                            Edit
-                        </a>
-                        <form action="{{ route('admin.pages.destroy', $page) }}" method="POST" class="flex-1">
-                            @csrf
-                            @method('DELETE')
-                            <button onclick="return confirm('Yakin hapus?')"
-                                class="w-full px-3 py-1 text-xs font-semibold text-white bg-red-600 rounded hover:bg-red-700 transition">
-                                Hapus
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-
-        {{-- Pagination --}}
-        <div class="mt-6">
-            {{ $pages->links() }}
-        </div>
     </div>
-</x-app-layout>
+
+    @if ($pages->hasPages())
+        <div class="mt-5">
+            {{ $pages->links('admin.partials.pagination') }}
+        </div>
+    @endif
+</x-admin-layout>

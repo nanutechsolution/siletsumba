@@ -1,110 +1,115 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Manajemen Prompt AI') }}
-        </h2>
-    </x-slot>
+<x-admin-layout title="Prompt AI">
+    <x-admin.page-header
+        eyebrow="Konten"
+        title="Manajemen Prompt AI"
+        description="Atur template tombol AI yang membantu redaksi menyusun draft berita.">
+        <x-slot:actions>
+            <a href="{{ route('admin.prompts.create') }}" class="adm-btn adm-btn-primary">
+                <x-admin.icon name="plus" class="h-[18px] w-[18px]" /> Tambah Prompt
+            </a>
+        </x-slot:actions>
+    </x-admin.page-header>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <div class="mb-4 flex justify-between items-center">
-                        <a href="{{ route('admin.prompts.create') }}"
-                            class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition">
-                            {{ __('Tambah Prompt Baru') }}
-                        </a>
+    {{-- Mobile cards --}}
+    <div class="space-y-3 md:hidden">
+        @forelse ($prompts as $prompt)
+            <article class="adm-card p-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h3 class="truncate font-display text-base font-bold text-stone-900 dark:text-stone-100">{{ $prompt->name }}</h3>
+                        <p class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-stone-500 dark:text-stone-400">{{ $prompt->description }}</p>
                     </div>
+                    <span class="adm-chip shrink-0 !normal-case !tracking-normal !text-[11px] text-white shadow-sm"
+                        style="background-color: {{ $prompt->color ?: '#57534e' }};">
+                        {{ $prompt->button_text }}
+                    </span>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+                    <a href="{{ route('admin.prompts.edit', $prompt->id) }}" class="adm-btn adm-btn-sm adm-btn-secondary w-full">
+                        <x-admin.icon name="edit" class="h-4 w-4" /> Edit
+                    </a>
+                    <form action="{{ route('admin.prompts.destroy', $prompt->id) }}" method="POST"
+                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus prompt ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="adm-btn adm-btn-sm adm-btn-danger-soft w-full">
+                            <x-admin.icon name="trash" class="h-4 w-4" /> Hapus
+                        </button>
+                    </form>
+                </div>
+            </article>
+        @empty
+            <div class="adm-card px-5 py-12 text-center">
+                <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-400 dark:bg-white/5">
+                    <x-admin.icon name="sparkles" class="h-6 w-6" />
+                </span>
+                <p class="mt-3 text-sm font-medium text-stone-600 dark:text-stone-300">Belum ada prompt AI.</p>
+                <a href="{{ route('admin.prompts.create') }}" class="adm-btn adm-btn-primary adm-btn-sm mt-3">Tambah prompt</a>
+            </div>
+        @endforelse
+    </div>
 
-                    @if (session('success'))
-                        <div class="bg-green-100 dark:bg-green-900 border border-green-400 dark:border-green-700 text-green-700 dark:text-green-300 px-4 py-3 rounded relative mb-4"
-                            role="alert">
-                            <span class="block sm:inline">{{ session('success') }}</span>
-                        </div>
-                    @endif
-
-                    {{-- Tampilan untuk Desktop (Tabel) --}}
-                    <div class="hidden md:block">
-                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead class="bg-gray-50 dark:bg-gray-700">
-                                <tr>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Nama</th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Tombol</th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Deskripsi</th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                @foreach ($prompts as $prompt)
-                                    <tr>
-                                        <td class="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-gray-100">
-                                            {{ $prompt->name }}</td>
-                                        <td class="px-6 py-4 whitespace-nowrap">
-                                            <span style="background-color: {{ $prompt->color }};"
-                                                class="px-3 py-1 rounded-full text-white">{{ $prompt->button_text }}</span>
-                                        </td>
-                                        <td
-                                            class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-xs overflow-hidden truncate">
-                                            {{ $prompt->description }}</td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                                            <a href="{{ route('admin.prompts.edit', $prompt->id) }}"
-                                                class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-200 transition">{{ __('Edit') }}</a>
-                                            <form action="{{ route('admin.prompts.destroy', $prompt->id) }}"
-                                                method="POST" class="inline-block"
-                                                onsubmit="return confirm('{{ __('Apakah Anda yakin ingin menghapus prompt ini?') }}');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit"
-                                                    class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-200 ml-2 transition">{{ __('Hapus') }}</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {{-- Tampilan untuk Mobile (Cards) --}}
-                    <div class="md:hidden space-y-4">
-                        @foreach ($prompts as $prompt)
-                            <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg shadow-sm">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="font-bold text-lg text-gray-900 dark:text-gray-100">{{ $prompt->name }}
-                                    </h4>
-                                    <span style="background-color: {{ $prompt->color }};"
-                                        class="px-3 py-1 rounded-full text-white text-sm">{{ $prompt->button_text }}</span>
-                                </div>
-                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">{{ $prompt->description }}</p>
-                                <div class="mt-4 flex items-center justify-end text-sm font-medium">
-                                    <a href="{{ route('admin.prompts.edit', $prompt->id) }}"
-                                        class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-200 transition">{{ __('Edit') }}</a>
+    {{-- Desktop table --}}
+    <div class="adm-card hidden overflow-hidden md:block">
+        <div class="adm-table-wrap">
+            <table class="adm-table min-w-[720px]">
+                <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Tombol</th>
+                        <th>Deskripsi</th>
+                        <th class="text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($prompts as $prompt)
+                        <tr>
+                            <td>
+                                <span class="font-semibold text-stone-900 dark:text-stone-100">{{ $prompt->name }}</span>
+                            </td>
+                            <td>
+                                <span class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-semibold text-white shadow-sm"
+                                    style="background-color: {{ $prompt->color ?: '#57534e' }};">
+                                    {{ $prompt->button_text }}
+                                </span>
+                            </td>
+                            <td>
+                                <p class="max-w-[280px] truncate text-[13px] text-stone-500 dark:text-stone-400" title="{{ $prompt->description }}">
+                                    {{ $prompt->description }}
+                                </p>
+                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <a href="{{ route('admin.prompts.edit', $prompt->id) }}" class="adm-icon-btn !h-9 !w-9" title="Edit" aria-label="Edit {{ $prompt->name }}">
+                                        <x-admin.icon name="edit" class="h-4 w-4" />
+                                    </a>
                                     <form action="{{ route('admin.prompts.destroy', $prompt->id) }}" method="POST"
-                                        class="inline-block ml-4"
-                                        onsubmit="return confirm('{{ __('Apakah Anda yakin ingin menghapus prompt ini?') }}');">
+                                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus prompt ini?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit"
-                                            class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-200 transition">{{ __('Hapus') }}</button>
+                                        <button type="submit" class="adm-icon-btn !h-9 !w-9 hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-500/10"
+                                            title="Hapus" aria-label="Hapus {{ $prompt->name }}">
+                                            <x-admin.icon name="trash" class="h-4 w-4" />
+                                        </button>
                                     </form>
                                 </div>
-                            </div>
-                        @endforeach
-                    </div>
-
-                    <div class="mt-4">
-                        {{ $prompts->links() }}
-                    </div>
-
-                </div>
-            </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-12 text-center">
+                                <p class="text-sm text-stone-500 dark:text-stone-400">Belum ada prompt AI.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
-</x-app-layout>
+
+    @if ($prompts->hasPages())
+        <div class="mt-5">
+            {{ $prompts->links('admin.partials.pagination') }}
+        </div>
+    @endif
+</x-admin-layout>

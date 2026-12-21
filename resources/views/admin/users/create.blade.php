@@ -1,9 +1,10 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-300">Tambah Pengguna</h2>
-    </x-slot>
+<x-admin-layout title="Tambah Pengguna">
+    <x-admin.page-header
+        eyebrow="Sistem"
+        title="Tambah Pengguna"
+        description="Buat akun pengguna baru beserta role-nya."
+        :actions="null">
+    </x-admin.page-header>
 
-    <div class="py-8">
-        <livewire:user-create />
-    </div>
-</x-app-layout>
+    <livewire:user-create />
+</x-admin-layout>

@@ -1,244 +1,249 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Dashboard Admin') }}
-        </h2>
-    </x-slot>
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            {{-- Welcome Card --}}
-            <div
-                class="bg-white dark:bg-gray-800 shadow-lg sm:rounded-xl p-6 flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-6">
+<x-admin-layout title="Dashboard">
+    @php
+        $user = Auth::user();
+        $firstName = \Illuminate\Support\Str::of($user->name)->trim()->explode(' ')->first();
+        $hour = (int) now()->format('H');
+        $greeting = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 18 ? 'Selamat sore' : 'Selamat malam'));
+        $isAdminEditor = $user->hasAnyRole(['admin', 'editor', 'super-admin']);
+    @endphp
 
-                {{-- Foto profil atau placeholder --}}
-                @if (Auth::user()->hasMedia('profile_photos'))
-                <img src="{{ Auth::user()->getFirstMediaUrl('profile_photos', 'small') }}" alt="{{ Auth::user()->name }}"
-                    class="h-16 w-16 object-cover rounded-full flex-shrink-0" loading="lazy" type="image/webp">
-                @else
-                <div
-                    class="h-16 w-16 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400 flex-shrink-0">
-                    <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                </div>
+    <x-admin.page-header
+        eyebrow="Ringkasan Redaksi"
+        :title="$greeting . ', ' . $firstName"
+        :description="'Edisi ' . now()->locale('id')->translatedFormat('l, d F Y') . ' — pantau performa berita dan moderasi dari satu layar.'">
+        <x-slot:actions>
+            @role('admin|editor|writer|super-admin')
+                <a href="{{ route('admin.articles.create') }}" class="adm-btn adm-btn-primary">
+                    <x-admin.icon name="plus" class="h-[18px] w-[18px]" />
+                    Tulis Berita
+                </a>
+            @endrole
+            @role('admin|editor|super-admin')
+                @if ($pendingComments > 0)
+                    <a href="{{ route('admin.comments.index') }}" class="adm-btn adm-btn-secondary">
+                        <x-admin.icon name="chat" class="h-[18px] w-[18px]" />
+                        Moderasi
+                        <span class="rounded-full bg-silet-red px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">{{ $pendingComments }}</span>
+                    </a>
                 @endif
+            @endrole
+        </x-slot:actions>
+    </x-admin.page-header>
 
-                {{-- Konten teks --}}
-                <div class="text-center sm:text-left">
-                    <h1 class="text-2xl font-extrabold text-gray-800 dark:text-white">
-                        Yo, {{ Auth::user()->name }}!
-                    </h1>
-                    <p id="dailyMessage"
-                        class="text-gray-600 dark:text-gray-400 mt-1 opacity-0 transition-opacity duration-700">
-                        <!-- Kalimat motivasi akan diisi JS -->
-                    </p>
-                </div>
+    {{-- Statistik --}}
+    <section aria-label="Statistik utama" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div class="adm-card relative overflow-hidden p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-2">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-silet-red/10 text-silet-red dark:bg-silet-red/15 dark:text-red-400">
+                    <x-admin.icon name="newspaper" class="h-5 w-5" />
+                </span>
+                <span class="hidden text-[10px] font-bold uppercase tracking-widest text-stone-400 sm:block">Berita</span>
             </div>
-            {{-- Quick Action Buttons --}}
-            <div class="flex flex-wrap gap-4">
-                @can('buat_artikel')
-                <a href="{{ route('admin.articles.create') }}"
-                    class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded shadow transition duration-200">
-                    Buat Berita Baru
+            <p class="mt-4 font-display text-[1.7rem] font-bold leading-none text-stone-900 dark:text-white sm:text-4xl">{{ number_format($totalArticles) }}</p>
+            <p class="mt-1.5 text-xs font-medium text-stone-500 dark:text-stone-400 sm:text-sm">Total Berita</p>
+        </div>
+
+        <div class="adm-card relative overflow-hidden p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-2">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-sumba-gold/10 text-sumba-gold dark:bg-sumba-gold/15 dark:text-amber-400">
+                    <x-admin.icon name="eye" class="h-5 w-5" />
+                </span>
+                <span class="hidden text-[10px] font-bold uppercase tracking-widest text-stone-400 sm:block">Views</span>
+            </div>
+            <p class="mt-4 font-display text-[1.7rem] font-bold leading-none text-stone-900 dark:text-white sm:text-4xl">{{ number_format($totalViews) }}</p>
+            <p class="mt-1.5 text-xs font-medium text-stone-500 dark:text-stone-400 sm:text-sm">Total Views</p>
+        </div>
+
+        <div class="adm-card relative overflow-hidden p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-2">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                    <x-admin.icon name="chat" class="h-5 w-5" />
+                </span>
+                <span class="hidden text-[10px] font-bold uppercase tracking-widest text-stone-400 sm:block">{{ number_format($totalComments) }} total</span>
+            </div>
+            <p class="mt-4 font-display text-[1.7rem] font-bold leading-none text-stone-900 dark:text-white sm:text-4xl">{{ number_format($pendingComments) }}</p>
+            <p class="mt-1.5 text-xs font-medium text-stone-500 dark:text-stone-400 sm:text-sm">Komentar Pending</p>
+        </div>
+
+        <div class="adm-card relative overflow-hidden p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-2">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                    <x-admin.icon name="users" class="h-5 w-5" />
+                </span>
+                <span class="hidden text-[10px] font-bold uppercase tracking-widest text-stone-400 sm:block">Tim</span>
+            </div>
+            <p class="mt-4 font-display text-[1.7rem] font-bold leading-none text-stone-900 dark:text-white sm:text-4xl">{{ number_format($activeWriters) }}</p>
+            <p class="mt-1.5 text-xs font-medium text-stone-500 dark:text-stone-400 sm:text-sm">Penulis Aktif</p>
+        </div>
+    </section>
+
+    <div class="mt-4 grid grid-cols-1 gap-4 sm:mt-6 sm:gap-5 xl:grid-cols-12">
+
+        {{-- Berita Terbaru --}}
+        <section class="adm-card overflow-hidden xl:col-span-7" aria-labelledby="dashboard-recent-articles">
+            <div class="flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-4 dark:border-stone-800 sm:px-5">
+                <div class="min-w-0">
+                    <h2 id="dashboard-recent-articles" class="adm-section-title">Berita Terbaru</h2>
+                    <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">5 tulisan terakhir di redaksi</p>
+                </div>
+                <a href="{{ route('admin.articles.index') }}" class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-silet-red hover:underline dark:text-red-400">
+                    Semua <x-admin.icon name="chevron-right" class="h-3.5 w-3.5" />
                 </a>
-                @endcan
-                @can('kelola_komentar')
-                <a href="{{ route('admin.comments.index') }}"
-                    class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded shadow transition duration-200">
-                    Moderasi Komentar
-                </a>
-                @endcan
             </div>
 
-            {{-- Stats Cards --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div
-                    class="bg-white dark:bg-gray-700 rounded-lg shadow-md p-4 border-l-4 border-blue-500 dark:border-blue-400">
-                    <h3 class="text-md font-bold text-gray-800 dark:text-white">Total Berita</h3>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-gray-100" data-target="{{ $totalArticles }}">0
-                    </p>
-                </div>
-                <div
-                    class="bg-white dark:bg-gray-700 rounded-lg shadow-md p-4 border-l-4 border-green-500 dark:border-green-400">
-                    <h3 class="text-md font-bold text-gray-800 dark:text-white">Total Views</h3>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-gray-100" data-target="{{ $totalViews }}">0
-                    </p>
-                </div>
-                <div
-                    class="bg-white dark:bg-gray-700 rounded-lg shadow-md p-4 border-l-4 border-yellow-500 dark:border-yellow-400">
-                    <h3 class="text-md font-bold text-gray-800 dark:text-white">Komentar Pending</h3>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-gray-100" data-target="{{ $pendingComments }}">
-                        0</p>
-                </div>
-                <div
-                    class="bg-white dark:bg-gray-700 rounded-lg shadow-md p-4 border-l-4 border-red-500 dark:border-red-400">
-                    <h3 class="text-md font-bold text-gray-800 dark:text-white">Penulis Aktif</h3>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-gray-100" data-target="{{ $activeWriters }}">0
-                    </p>
-                </div>
-            </div>
-
-            {{-- Recent Articles & Comments --}}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {{-- Recent Articles --}}
-                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Berita Terbaru</h3>
-                        <a href="{{ route('admin.articles.index') }}"
-                            class="text-blue-500 dark:text-blue-400 text-sm">Lihat Semua</a>
-                    </div>
-                    <ul class="space-y-4">
-                        @forelse ($recentArticles as $article)
-                        <li
-                            class="flex flex-col sm:flex-row sm:items-center justify-between border-b dark:border-gray-700 pb-2 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                            <div class="flex-1 min-w-0">
-                                <p class="font-medium text-gray-800 dark:text-white truncate">{{ $article->title }}
-                                </p>
-                                <p class="text-sm text-gray-600 dark:text-gray-400">Oleh:
-                                    {{ $article->user->name ?? 'Admin' }}
-                                </p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">
-                                    {{ $article->created_at->diffForHumans() }}
-                                </p>
+            <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+                @forelse ($recentArticles as $article)
+                    <li class="flex items-start gap-3 px-4 py-3.5 transition hover:bg-stone-50/70 dark:hover:bg-white/[0.02] sm:gap-4 sm:px-5">
+                        <span class="w-5 shrink-0 pt-0.5 text-center font-display text-base font-bold text-stone-300 dark:text-stone-600">{{ $loop->iteration }}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <x-status-badge :status="$article->status" :scheduled-at="$article->scheduled_at" />
+                                @if ($article->category)
+                                    <span class="text-[11px] font-semibold uppercase tracking-wide text-stone-400">{{ $article->category->name }}</span>
+                                @endif
                             </div>
-                            <span
-                                class="mt-2 sm:mt-0 px-2 py-1 rounded text-xs font-semibold {{ $article->is_published ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                                {{ $article->is_published ? 'Published' : 'Draft' }}
-                            </span>
-                        </li>
-                        @empty
-                        <p class="text-center text-gray-500 dark:text-gray-400">Tidak ada Berita terbaru.</p>
-                        @endforelse
-                    </ul>
-                </div>
-
-                {{-- Recent Comments --}}
-                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Komentar Terbaru</h3>
-                        <a href="{{ route('admin.comments.index') }}"
-                            class="text-blue-500 dark:text-blue-400 text-sm">Lihat Semua</a>
-                    </div>
-                    <ul class="space-y-4">
-                        @forelse ($recentComments as $comment)
-                        <li
-                            class="flex flex-col sm:flex-row sm:items-start space-y-2 sm:space-y-0 sm:space-x-3 border-b dark:border-gray-700 pb-2 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                            <div
-                                class="w-10 h-10 bg-gray-200 dark:bg-gray-600 rounded-full flex items-center justify-center flex-shrink-0">
-                                <svg class="w-6 h-6 text-gray-500 dark:text-gray-300" fill="none"
-                                    stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                </svg>
-                            </div>
-                            <div class="flex-1">
-                                <p class="font-medium text-gray-800 dark:text-white">{{ $comment->name }}
-                                    <span
-                                        class="text-xs text-gray-500 dark:text-gray-400">({{ $comment->created_at->diffForHumans() }})</span>
-                                </p>
-                                <p class="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
-                                    {{ $comment->body }}
-                                </p>
-                                <a href="{{ route('admin.comments.edit', $comment->id) }}"
-                                    class="text-xs text-blue-500 dark:text-blue-400 hover:underline">Moderasi</a>
-                            </div>
-                        </li>
-                        @empty
-                        <p class="text-center text-gray-500 dark:text-gray-400">Tidak ada komentar terbaru.</p>
-                        @endforelse
-                    </ul>
-                </div>
-            </div>
-
-            {{-- Trending Articles --}}
-            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-bold text-gray-800 dark:text-white">Berita Terpopuler (7 Hari Terakhir)
-                    </h3>
-                </div>
-                <ul class="space-y-4">
-                    @forelse ($trendingArticles as $article)
-                    <li
-                        class="flex flex-col sm:flex-row sm:items-center justify-between border-b dark:border-gray-700 pb-2 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                        <div class="flex-1 min-w-0">
-                            <p class="font-medium text-gray-800 dark:text-white truncate">{{ $article->title }}</p>
-                            <p class="text-xs text-gray-600 dark:text-gray-400">Kategori:
-                                {{ $article->category->name }}
+                            <p class="mt-1.5 line-clamp-2 font-display text-[15px] font-semibold leading-snug text-stone-900 dark:text-stone-100">
+                                @if ($isAdminEditor)
+                                    <a href="{{ route('admin.articles.edit', $article->slug) }}" class="hover:text-silet-red dark:hover:text-red-400">{{ $article->title }}</a>
+                                @else
+                                    {{ $article->title }}
+                                @endif
                             </p>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500 dark:text-stone-400">
+                                <span class="inline-flex items-center gap-1">
+                                    <x-admin.icon name="user" class="h-3.5 w-3.5" />
+                                    {{ $article->user->name ?? 'Admin' }}
+                                </span>
+                                <span class="inline-flex items-center gap-1">
+                                    <x-admin.icon name="clock" class="h-3.5 w-3.5" />
+                                    {{ $article->created_at->diffForHumans() }}
+                                </span>
+                                <span class="inline-flex items-center gap-1">
+                                    <x-admin.icon name="eye" class="h-3.5 w-3.5" />
+                                    {{ number_format($article->views ?? 0) }}
+                                </span>
+                            </div>
                         </div>
-                        <span
-                            class="mt-2 sm:mt-0 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-100 text-sm px-2 py-1 rounded-full flex items-center space-x-1">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"></path>
-                                <path fill-rule="evenodd"
-                                    d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                                    clip-rule="evenodd"></path>
-                            </svg>
-                            <span>{{ number_format($article->views) }} views</span>
-                        </span>
+                        @if ($isAdminEditor)
+                            <a href="{{ route('admin.articles.edit', $article->slug) }}"
+                                class="adm-icon-btn !h-10 !w-10 shrink-0" aria-label="Edit {{ $article->title }}">
+                                <x-admin.icon name="edit" class="h-[18px] w-[18px]" />
+                            </a>
+                        @endif
                     </li>
-                    @empty
-                    <p class="text-center text-gray-500 dark:text-gray-400">Tidak ada Berita terpopuler.</p>
-                    @endforelse
-                </ul>
-            </div>
+                @empty
+                    <li class="px-5 py-10 text-center">
+                        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-400 dark:bg-white/5">
+                            <x-admin.icon name="newspaper" class="h-6 w-6" />
+                        </span>
+                        <p class="mt-3 text-sm font-medium text-stone-600 dark:text-stone-300">Belum ada berita.</p>
+                        @role('admin|editor|writer|super-admin')
+                            <a href="{{ route('admin.articles.create') }}" class="adm-btn adm-btn-primary adm-btn-sm mt-3">Tulis berita pertama</a>
+                        @endrole
+                    </li>
+                @endforelse
+            </ul>
+        </section>
 
+        <div class="space-y-4 sm:space-y-5 xl:col-span-5">
+
+            {{-- Komentar Menunggu --}}
+            @role('admin|editor|super-admin')
+                <section class="adm-card overflow-hidden" aria-labelledby="dashboard-recent-comments">
+                    <div class="flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-4 dark:border-stone-800 sm:px-5">
+                        <div class="min-w-0">
+                            <h2 id="dashboard-recent-comments" class="adm-section-title">Komentar Menunggu</h2>
+                            <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">Perlu persetujuan redaksi</p>
+                        </div>
+                        <a href="{{ route('admin.comments.index') }}" class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-silet-red hover:underline dark:text-red-400">
+                            Semua <x-admin.icon name="chevron-right" class="h-3.5 w-3.5" />
+                        </a>
+                    </div>
+
+                    <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+                        @forelse ($recentComments as $comment)
+                            <li class="px-4 py-3.5 sm:px-5">
+                                <div class="flex items-start gap-3">
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400">
+                                        <x-admin.icon name="user" class="h-4 w-4" />
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
+                                            {{ $comment->name }}
+                                            <span class="text-[11px] font-normal text-stone-400">{{ $comment->created_at->diffForHumans() }}</span>
+                                        </p>
+                                        <p class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-stone-600 dark:text-stone-300">{{ $comment->body }}</p>
+                                        @if ($comment->article)
+                                            <p class="mt-1 truncate text-[11px] text-stone-400">pada {{ $comment->article->title }}</p>
+                                        @endif
+                                        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                                            <form action="{{ route('admin.comments.approve', $comment->id) }}" method="POST">
+                                                @csrf
+                                                <button type="submit" class="adm-btn adm-btn-sm bg-emerald-600 text-white hover:bg-emerald-700">
+                                                    <x-admin.icon name="check" class="h-4 w-4" /> Setujui
+                                                </button>
+                                            </form>
+                                            <form action="{{ route('admin.comments.reject', $comment->id) }}" method="POST">
+                                                @csrf
+                                                <button type="submit" class="adm-btn adm-btn-sm adm-btn-secondary">
+                                                    Tolak
+                                                </button>
+                                            </form>
+                                            <a href="{{ route('admin.comments.edit', $comment->id) }}" class="adm-btn adm-btn-sm adm-btn-ghost">Edit</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                        @empty
+                            <li class="px-5 py-8 text-center">
+                                <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                    <x-admin.icon name="check-circle" class="h-5 w-5" />
+                                </span>
+                                <p class="mt-2.5 text-sm font-medium text-stone-600 dark:text-stone-300">Semua komentar sudah dimoderasi.</p>
+                            </li>
+                        @endforelse
+                    </ul>
+                </section>
+            @endrole
+
+            {{-- Terpopuler --}}
+            <section class="adm-card overflow-hidden" aria-labelledby="dashboard-trending">
+                <div class="flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-4 dark:border-stone-800 sm:px-5">
+                    <div class="min-w-0">
+                        <h2 id="dashboard-trending" class="adm-section-title">Terpopuler</h2>
+                        <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">Berdasarkan jumlah pembaca</p>
+                    </div>
+                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sumba-gold/10 text-sumba-gold dark:bg-sumba-gold/15 dark:text-amber-400">
+                        <x-admin.icon name="bolt" class="h-[18px] w-[18px]" />
+                    </span>
+                </div>
+                <ol class="divide-y divide-stone-100 dark:divide-stone-800">
+                    @forelse ($trendingArticles as $article)
+                        <li class="flex items-start gap-3 px-4 py-3 sm:px-5">
+                            <span class="w-7 shrink-0 font-display text-2xl font-bold leading-none text-sumba-gold">{{ $loop->iteration }}</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="line-clamp-2 font-display text-sm font-semibold leading-snug text-stone-900 dark:text-stone-100">
+                                    @if ($article->is_published)
+                                        <a href="{{ route('articles.show', $article->slug) }}" target="_blank" rel="noopener" class="hover:text-silet-red dark:hover:text-red-400">{{ $article->title }}</a>
+                                    @else
+                                        {{ $article->title }}
+                                    @endif
+                                </p>
+                                <div class="mt-1 flex items-center gap-2 text-[11px] text-stone-500 dark:text-stone-400">
+                                    <span class="truncate">{{ $article->category->name ?? 'Tanpa kategori' }}</span>
+                                    <span class="text-stone-300 dark:text-stone-600">•</span>
+                                    <span class="inline-flex shrink-0 items-center gap-1">
+                                        <x-admin.icon name="eye" class="h-3.5 w-3.5" />
+                                        {{ number_format($article->views) }}
+                                    </span>
+                                </div>
+                            </div>
+                        </li>
+                    @empty
+                        <li class="px-5 py-8 text-center text-sm text-stone-500">Belum ada data kunjungan.</li>
+                    @endforelse
+                </ol>
+            </section>
         </div>
     </div>
-
-    {{-- Scripts --}}
-    <script>
-        // Welcome Card Motivasi
-        const messages = [
-            "Siap jadi storyteller hari ini? 🚀 Mulai bikin berita keren dan tarik perhatian pembaca!",
-            "Hari ini waktunya bikin konten luar biasa untuk Silet Sumba! 🌟",
-            "Ayo tunjukkan kehebatanmu di dunia berita hari ini! 💪",
-            "Waktunya jadi kreator berita yang inspiratif! ✨",
-            "Jangan tunggu lama, buat berita hari ini jadi viral! 🔥",
-            "Buka dashboard, tulis, dan buat berita yang bikin pembaca terpukau! 🌈",
-            "Hari baru, ide baru! Saatnya bikin berita yang luar biasa! ⚡"
-        ];
-
-        const msgElement = document.getElementById('dailyMessage');
-        let index = 0;
-        const todayKey = `welcomeShown-${new Date().toDateString()}`;
-        const showWelcome = !localStorage.getItem(todayKey);
-
-        function showNextMessage() {
-            msgElement.classList.remove('opacity-100');
-            msgElement.classList.add('opacity-0');
-
-            setTimeout(() => {
-                msgElement.textContent = messages[index];
-                msgElement.classList.remove('opacity-0');
-                msgElement.classList.add('opacity-100');
-                index = (index + 1) % messages.length;
-            }, 700);
-        }
-
-        if (showWelcome) {
-            showNextMessage();
-            setInterval(showNextMessage, 5000);
-            localStorage.setItem(todayKey, 'true');
-        } else {
-            msgElement.textContent = "Selamat datang kembali!";
-            msgElement.classList.remove('opacity-0');
-            msgElement.classList.add('opacity-100');
-        }
-
-        // Stats Cards Count-Up
-        document.querySelectorAll('[data-target]').forEach(el => {
-            const target = +el.dataset.target;
-            let count = 0;
-            const increment = Math.ceil(target / 100);
-            const update = () => {
-                count += increment;
-                if (count >= target) count = target;
-                el.textContent = count.toLocaleString();
-                if (count < target) requestAnimationFrame(update);
-            };
-            update();
-        });
-    </script>
-</x-app-layout>
+</x-admin-layout>

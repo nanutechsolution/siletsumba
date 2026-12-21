@@ -1,9 +1,10 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-300">Edit Pengguna</h2>
-    </x-slot>
+<x-admin-layout title="Edit Pengguna">
+    <x-admin.page-header
+        eyebrow="Sistem"
+        title="Edit Pengguna"
+        :description="'Perbarui data pengguna ' . $user->name . '.'"
+        :actions="null">
+    </x-admin.page-header>
 
-    <div class="py-8">
-        <livewire:user-edit :user="$user" />
-    </div>
-</x-app-layout>
+    <livewire:user-edit :user="$user" />
+</x-admin-layout>

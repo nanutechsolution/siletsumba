@@ -90,6 +90,6 @@ class UserEdit extends Component
     public function render()
     {
         $roles = Role::all();
-        return view('livewire.user-create', compact('roles'));
+        return view('livewire.user-edit', compact('roles'));
     }
 }

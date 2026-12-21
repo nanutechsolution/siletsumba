@@ -1,517 +1,595 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Tambah Berita') }}
-        </h2>
-    </x-slot>
+<x-admin-layout title="Tulis Berita" :hideBottomNav="true">
+    @php
+        $authUser = Auth::user();
+        $isAdmin = $authUser->hasAnyRole(['admin', 'super-admin']);
+        $isEditorial = $authUser->hasAnyRole(['admin', 'editor', 'super-admin']);
+    @endphp
 
-    <div class="py-6">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 shadow-md sm:rounded-lg p-8 space-y-6">
-                {{-- Form --}}
-                <form id="article-form" action="{{ route('admin.articles.store') }}" method="POST" enctype="multipart/form-data">
-                    @csrf
+    <x-admin.page-header
+        eyebrow="Editor Berita"
+        title="Tulis Berita Baru"
+        description="Susun berita yang tajam dan terpercaya. Bagian bertanda wajib harus diisi."
+        :actions="null">
+    </x-admin.page-header>
 
-                    {{-- Judul --}}
-                    <div class="mb-5">
-                        <label for="title" class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">Judul
-                            Berita <span class="text-red-500">*</span></label>
-                        <textarea name="title" id="title" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">{{ old('title') }} </textarea>
-                        @error('title')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                        @enderror
+    @if ($errors->any())
+        <div class="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-200" role="alert">
+            <x-admin.icon name="alert" class="mt-0.5 h-5 w-5 shrink-0" />
+            <div class="min-w-0 text-sm">
+                <p class="font-semibold">Periksa kembali isian berikut:</p>
+                <ul class="mt-1 list-inside list-disc space-y-0.5 text-[13px]">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
+    <form id="article-form" action="{{ route('admin.articles.store') }}" method="POST" enctype="multipart/form-data" novalidate>
+        @csrf
+
+        <div class="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-12">
+
+            {{-- ===== Kolom utama ===== --}}
+            <div class="min-w-0 space-y-4 sm:space-y-5 xl:col-span-8">
+
+                {{-- Judul --}}
+                <div class="adm-card p-4 sm:p-5">
+                    <label for="title" class="adm-label">
+                        Judul Berita <span class="text-silet-red">*</span>
+                    </label>
+                    <textarea name="title" id="title" rows="2" required
+                        placeholder="Tulis judul yang jelas, singkat, dan kuat..."
+                        class="adm-input adm-input-lg adm-title-input font-display text-lg font-semibold leading-snug sm:text-xl">{{ old('title') }}</textarea>
+                    @error('title')
+                        <p class="adm-error">{{ $message }}</p>
+                    @enderror
+                    <div class="mt-2 flex items-center justify-between text-[11px] text-stone-400">
+                        <span>Maksimal 255 karakter</span>
+                        <span id="title-count">0 / 255</span>
+                    </div>
+                </div>
+
+                {{-- Konten --}}
+                <div class="adm-card p-4 sm:p-5">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <label for="editor" class="adm-label !mb-0">
+                            Isi Berita <span class="text-silet-red">*</span>
+                        </label>
+                        <span id="word-count" class="text-[11px] font-medium text-stone-400">0 kata</span>
                     </div>
 
-                    {{-- Kategori --}}
-                    <div class="mb-5">
-                        <label class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">Kategori <span class="text-red-500">*</span></label>
-                        <select name="category_id" class="w-full border rounded-lg px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" required>
-                            <option value="">-- Pilih Kategori --</option>
+                    @if ($isAdmin)
+                        <div class="mb-3 rounded-xl border border-stone-200/80 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-white/[0.03]">
+                            <div class="flex items-start gap-2.5">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sumba-gold/10 text-sumba-gold dark:text-amber-400">
+                                    <x-admin.icon name="sparkles" class="h-4 w-4" />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-[13px] font-semibold text-stone-800 dark:text-stone-100">Bantu tulis dengan AI</p>
+                                    <p class="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                                        Isi fakta &amp; kutipan di bawah, lalu pilih template untuk membuat draft konten.
+                                    </p>
+                                    <div class="mt-2.5 flex flex-wrap gap-2">
+                                        @forelse ($prompts as $prompt)
+                                            @php
+                                                $hexColor = ltrim($prompt->color ?: '#57534e', '#');
+                                                if (strlen($hexColor) === 3) {
+                                                    $hexColor = $hexColor[0] . $hexColor[0] . $hexColor[1] . $hexColor[1] . $hexColor[2] . $hexColor[2];
+                                                }
+                                                $luminance = 0;
+                                                if (strlen($hexColor) === 6 && ctype_xdigit($hexColor)) {
+                                                    $luminance = 0.299 * hexdec(substr($hexColor, 0, 2))
+                                                        + 0.587 * hexdec(substr($hexColor, 2, 2))
+                                                        + 0.114 * hexdec(substr($hexColor, 4, 2));
+                                                }
+                                                $promptTextColor = $luminance > 165 ? '#1c1917' : '#ffffff';
+                                            @endphp
+                                            <button type="button"
+                                                class="adm-btn adm-btn-sm shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                                style="background-color: {{ $prompt->color ?: '#57534e' }}; color: {{ $promptTextColor }};"
+                                                data-prompt-name="{{ $prompt->name }}"
+                                                data-prompt-template="{{ $prompt->prompt_template }}"
+                                                title="{{ $prompt->description }}">
+                                                {{ $prompt->button_text }}
+                                            </button>
+                                        @empty
+                                            <span class="text-xs text-stone-400">Belum ada template prompt.</span>
+                                        @endforelse
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    <div class="adm-editor">
+                        <div id="editor"></div>
+                    </div>
+                    <textarea name="content" id="content" class="hidden">{{ old('content') }}</textarea>
+                    @error('content')
+                        <p class="adm-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                {{-- Fakta / Kutipan (untuk AI) --}}
+                <div class="adm-card p-4 sm:p-5">
+                    <div class="mb-4">
+                        <h2 class="adm-section-title">Bahan Berita</h2>
+                        <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                            Data pendukung untuk template AI dan referensi redaksi.
+                        </p>
+                    </div>
+
+                    @if ($isAdmin)
+                        <div class="mb-4">
+                            <label for="facts" class="adm-label">Fakta / Kronologi</label>
+                            <textarea name="facts" id="facts" rows="4"
+                                placeholder="Masukkan kronologi, data, atau poin penting yang AI gunakan untuk menulis berita"
+                                class="adm-input">{{ old('facts') }}</textarea>
+                            <p class="adm-help">Isi informasi yang jelas dan lengkap. AI memakai data ini untuk menyusun konten.</p>
+                            @error('facts')
+                                <p class="adm-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
+                    <div>
+                        <label for="quotes" class="adm-label">Kutipan / Narasumber</label>
+                        <textarea name="quotes" id="quotes" rows="3"
+                            placeholder="Masukkan pernyataan narasumber atau kutipan yang relevan"
+                            class="adm-input">{{ old('quotes') }}</textarea>
+                        <p class="adm-help">Kutipan langsung dari narasumber atau pernyataan penting.</p>
+                        @error('quotes')
+                            <p class="adm-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            </div>
+
+            {{-- ===== Sidebar ===== --}}
+            <div class="min-w-0 space-y-4 sm:space-y-5 xl:col-span-4">
+
+                {{-- Publikasi --}}
+                <div class="adm-card p-4 sm:p-5">
+                    <h2 class="adm-section-title mb-3">Publikasi</h2>
+
+                    @if ($isEditorial)
+                        <div x-data="{ status: '{{ old('status', 'draft') }}' }" class="space-y-2.5">
+                            @foreach ([
+                                ['value' => 'draft', 'label' => 'Draft', 'desc' => 'Belum tampil ke publik', 'icon' => 'edit'],
+                                ['value' => 'published', 'label' => 'Terbit Sekarang', 'desc' => 'Langsung tampil di situs', 'icon' => 'globe'],
+                                ['value' => 'scheduled', 'label' => 'Jadwalkan', 'desc' => 'Terbit otomatis di waktu tertentu', 'icon' => 'calendar'],
+                            ] as $opt)
+                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition"
+                                    :class="status === '{{ $opt['value'] }}'
+                                        ? 'border-silet-red bg-silet-red/[0.04] ring-1 ring-silet-red dark:bg-silet-red/10'
+                                        : 'border-stone-200 bg-white hover:border-stone-300 dark:border-stone-800 dark:bg-white/[0.02] dark:hover:border-stone-700'">
+                                    <input type="radio" name="status" value="{{ $opt['value'] }}" x-model="status" class="sr-only">
+                                    <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition"
+                                        :class="status === '{{ $opt['value'] }}' ? 'bg-silet-red text-white' : 'bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400'">
+                                        <x-admin.icon :name="$opt['icon']" class="h-4 w-4" />
+                                    </span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-sm font-semibold text-stone-900 dark:text-stone-100">{{ $opt['label'] }}</span>
+                                        <span class="block text-xs leading-snug text-stone-500 dark:text-stone-400">{{ $opt['desc'] }}</span>
+                                    </span>
+                                    <span class="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition"
+                                        :class="status === '{{ $opt['value'] }}' ? 'border-silet-red bg-silet-red' : 'border-stone-300 dark:border-stone-600'">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-white" x-show="status === '{{ $opt['value'] }}'"></span>
+                                    </span>
+                                </label>
+                            @endforeach
+
+                            <div x-show="status === 'scheduled'" x-transition x-cloak class="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-3 dark:border-stone-700 dark:bg-white/[0.02]">
+                                <label for="scheduled_at" class="adm-label">Tanggal &amp; Jam Terbit</label>
+                                <input type="datetime-local" name="scheduled_at" id="scheduled_at"
+                                    value="{{ old('scheduled_at') }}" class="adm-input">
+                                <p class="adm-help">Wajib diisi jika memilih jadwal terbit.</p>
+                                @error('scheduled_at')
+                                    <p class="adm-error">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+                    @else
+                        <input type="hidden" name="status" value="draft">
+                        <div class="flex items-start gap-2.5 rounded-xl bg-stone-50 p-3 dark:bg-white/[0.03]">
+                            <x-admin.icon name="lock" class="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
+                            <p class="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                                Artikel dari penulis disimpan sebagai <span class="font-semibold text-stone-700 dark:text-stone-200">Draft</span> dan akan ditinjau editor sebelum terbit.
+                            </p>
+                        </div>
+                    @endif
+
+                    <label class="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3 transition hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700">
+                        <input type="checkbox" name="is_breaking" value="1" class="adm-check mt-0.5"
+                            {{ old('is_breaking') ? 'checked' : '' }}>
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold text-stone-900 dark:text-stone-100">Breaking News</span>
+                            <span class="block text-xs leading-snug text-stone-500 dark:text-stone-400">Tampil lebih menonjol di beranda dengan label "Breaking".</span>
+                        </span>
+                    </label>
+                    @error('is_breaking')
+                        <p class="adm-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                {{-- Kategori & Tag --}}
+                <div class="adm-card p-4 sm:p-5">
+                    <h2 class="adm-section-title mb-3">Klasifikasi</h2>
+
+                    <div class="mb-4">
+                        <label for="category_id" class="adm-label">Kategori <span class="text-silet-red">*</span></label>
+                        <select name="category_id" id="category_id" required class="adm-input">
+                            <option value="">— Pilih kategori —</option>
                             @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>{{ $category->name }}
-                            </option>
+                                <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                    {{ $category->name }}
+                                </option>
                             @endforeach
                         </select>
                         @error('category_id')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+                            <p class="adm-error">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    {{-- Breaking News --}}
-                    <div class="mb-5">
-                        <label class="flex items-start space-x-3 cursor-pointer">
-                            <input type="checkbox" name="is_breaking" value="1" class="mt-1 h-5 w-5 text-blue-600 dark:text-blue-400 rounded border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-blue-400">
-                            <div class="flex flex-col">
-                                <span class="font-semibold text-gray-800 dark:text-gray-200">Tandai sebagai Breaking
-                                    News</span>
-                                <span class="text-sm text-gray-500 dark:text-gray-400">
-                                    Jika dicentang, artikel ini akan muncul lebih menonjol di beranda dan diberi tanda
-                                    "Breaking".
-                                </span>
-                            </div>
-                        </label>
-                        @error('is_breaking')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-                        <div>
-                            <label for="location_short" class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">
-                                Lokasi Singkat
-                            </label>
-                            <input type="text" name="location_short" id="location_short" value="{{ old('location_short') }}" placeholder="Wewewa Barat, Sumba Barat Daya" class="w-full border rounded-lg px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">
-                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                Gunakan nama daerah / kabupaten. Contoh: "Wewewa Barat, Sumba Barat Daya".
-                            </p>
-                            @error('location_short')
-                            <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="location" class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">
-                                Lokasi Detail
-                            </label>
-                            <input type="text" name="location" id="location" value="{{ old('location') }}" placeholder="Desa / Kecamatan / Kota, Sumba" class="w-full border rounded-lg px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">
-                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                Masukkan lokasi lengkap
-                            </p>
-                            @error('location')
-                            <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    </div>
-                    @hasanyrole('admin|super-admin')
-                    {{-- Fakta / Kronologi --}}
-                    <div class="mb-5">
-                        <label for="facts" class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">
-                            Fakta / Kronologi
-                        </label>
-                        <textarea name="facts" id="facts" rows="4" placeholder="Masukkan kronologi, data, atau poin penting yang AI gunakan untuk menulis berita" class="w-full border rounded-lg px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">{{ old('facts') }}</textarea>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Isi bagian ini dengan informasi yang jelas dan lengkap. AI akan menggunakan data ini untuk
-                            membuat konten berita.
-                        </p>
-                        @error('facts')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    @endhasanyrole
-
-                    {{-- Kutipan / Narasumber --}}
-                    <div class="mb-5">
-                        <label for="quotes" class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">
-                            Kutipan / Narasumber
-                        </label>
-                        <textarea name="quotes" id="quotes" rows="3" placeholder="Masukkan pernyataan narasumber atau kutipan yang relevan" class="w-full border rounded-lg px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">{{ old('quotes') }}</textarea>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Bisa diisi kutipan langsung dari narasumber atau pernyataan penting yang ingin ditampilkan
-                            dalam berita.
-                        </p>
-                        @error('quotes')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="mb-5">
-                        <label for="tags" class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">Tags</label>
-                        <select id="tags" name="tags[]" multiple>
+                    <div>
+                        <label for="tags" class="adm-label">Tag <span class="text-silet-red">*</span></label>
+                        <select id="tags" name="tags[]" multiple placeholder="Pilih atau ketik tag baru...">
                             @foreach ($tags as $tag)
-                            <option value="{{ $tag->id }}" {{ in_array($tag->id, old('tags', [])) ? 'selected' : '' }}>
-                                {{ $tag->name }}
-                            </option>
+                                <option value="{{ $tag->id }}" {{ in_array($tag->id, old('tags', [])) ? 'selected' : '' }}>
+                                    {{ $tag->name }}
+                                </option>
                             @endforeach
                         </select>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Ketik untuk menambahkan tag atau pilih dari daftar saran.
-                        </p>
+                        <p class="adm-help">Ketik untuk menambah tag baru atau pilih dari daftar.</p>
                         @error('tags')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+                            <p class="adm-error">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div x-data="imageUploader()" class="mb-5">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Upload Gambar</label>
+                </div>
 
-                        <!-- Dropzone -->
-                        <div @dragover.prevent="dragOver=true" @dragleave.prevent="dragOver=false" @drop.prevent="handleDrop($event)" :class="dragOver
-            ? 'border-blue-400 bg-blue-50 dark:bg-blue-900'
-            : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800'" class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-lg cursor-pointer transition-all">
+                {{-- Lokasi --}}
+                <div class="adm-card p-4 sm:p-5">
+                    <h2 class="adm-section-title mb-3">Lokasi</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="location_short" class="adm-label">Lokasi Singkat <span class="text-silet-red">*</span></label>
+                            <input type="text" name="location_short" id="location_short"
+                                value="{{ old('location_short') }}" placeholder="Wewewa Barat, Sumba Barat Daya" class="adm-input">
+                            <p class="adm-help">Nama daerah / kabupaten.</p>
+                            @error('location_short')
+                                <p class="adm-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="location" class="adm-label">Lokasi Detail</label>
+                            <input type="text" name="location" id="location"
+                                value="{{ old('location') }}" placeholder="Desa / Kecamatan / Kota, Sumba" class="adm-input">
+                            <p class="adm-help">Lokasi lengkap untuk konteks berita.</p>
+                            @error('location')
+                                <p class="adm-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
 
-                            <!-- Preview Placeholder -->
+                {{-- Gambar Utama --}}
+                <div class="adm-card p-4 sm:p-5">
+                    <h2 class="adm-section-title mb-3">Gambar Utama <span class="text-silet-red">*</span></h2>
+
+                    <div x-data="imageUploader()">
+                        <div @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false"
+                            @drop.prevent="handleDrop($event)"
+                            :class="dragOver
+                                ? 'border-silet-red bg-silet-red/[0.04]'
+                                : 'border-stone-300 bg-stone-50/70 hover:border-stone-400 dark:border-stone-700 dark:bg-white/[0.02] dark:hover:border-stone-600'"
+                            class="relative flex min-h-[160px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed p-4 text-center transition">
+                            <input type="file" name="image" accept="image/*" x-ref="input"
+                                @change="handleFile($event)" class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                                aria-label="Pilih gambar utama">
+
                             <template x-if="!preview">
-                                <div class="text-center text-gray-400 dark:text-gray-400">
-                                    <svg class="mx-auto w-10 h-10 mb-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4h10v12M5 20h14a2 2 0 002-2v-4H3v4a2 2 0 002 2z" />
-                                    </svg>
-                                    <p class="text-sm">Drag & drop file di sini atau klik untuk memilih</p>
+                                <div class="pointer-events-none flex flex-col items-center gap-2 text-stone-400">
+                                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-sm dark:bg-white/5">
+                                        <x-admin.icon name="upload" class="h-5 w-5" />
+                                    </span>
+                                    <span class="text-[13px] font-medium text-stone-600 dark:text-stone-300">Ketuk untuk memilih gambar</span>
+                                    <span class="text-[11px] text-stone-400">atau tarik &amp; lepas file ke sini</span>
                                 </div>
                             </template>
 
-                            <!-- Input File -->
-                            <input type="file" name="image" x-ref="input" @change="handleFile($event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-
-                            <!-- Preview Image -->
                             <template x-if="preview">
-                                <div class="relative w-32 h-32 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 shadow-sm">
-                                    <img :src="preview" class="w-full h-full object-cover object-center" />
-                                    <button type="button" @click="resetFile()" class="absolute top-1 right-1 bg-red-500 text-white w-6 h-6 rounded-full flex items-center justify-center hover:bg-red-600 transition">&times;</button>
+                                <div class="relative w-full">
+                                    <img :src="preview" alt="Pratinjau gambar" class="mx-auto max-h-56 w-full rounded-lg object-cover">
                                 </div>
                             </template>
                         </div>
 
-                        <!-- File Info -->
                         <template x-if="preview">
-                            <div class="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                                <p><strong>Nama File:</strong> <span x-text="fileName"></span></p>
-                                <p><strong>Ukuran:</strong> <span x-text="fileSize"></span></p>
+                            <div class="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2 dark:bg-white/[0.03]">
+                                <div class="min-w-0 text-[11px] leading-tight text-stone-600 dark:text-stone-300">
+                                    <p class="truncate font-semibold" x-text="fileName"></p>
+                                    <p class="text-stone-400" x-text="fileSize"></p>
+                                </div>
+                                <button type="button" @click="resetFile()"
+                                    class="adm-btn adm-btn-sm adm-btn-danger-soft shrink-0 !min-h-[34px] !px-2.5">
+                                    Hapus
+                                </button>
                             </div>
                         </template>
 
-                        <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                            Format yang didukung: JPG, PNG, GIF. Maksimal 5MB.
-                        </p>
-                    </div>
-
-
-
-
-                    @role('admin|editor|super-admin')
-                    <div x-data="{ status: 'draft' }" class="mb-5">
-                        <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">Opsi Publikasi</h2>
-
-                        <!-- Pilihan -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2">
-                            <!-- Draft -->
-                            <label :class="status === 'draft'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 ring-2 ring-blue-400'
-                    : 'border-gray-300 dark:border-gray-600'" class="flex cursor-pointer items-center space-x-3 rounded-xl border p-4 shadow-sm transition hover:shadow-md">
-                                <input type="radio" name="status" value="draft" x-model="status" class="hidden" />
-                                <div class="flex flex-col">
-                                    <span class="font-medium text-gray-900 dark:text-gray-100">Simpan sebagai Draft</span>
-                                    <span class="text-sm text-gray-500 dark:text-gray-400">Artikel tidak akan tampil ke publik</span>
-                                </div>
-                            </label>
-
-                            <!-- Terbit Sekarang -->
-                            <label :class="status === 'published'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 ring-2 ring-blue-400'
-                    : 'border-gray-300 dark:border-gray-600'" class="flex cursor-pointer items-center space-x-3 rounded-xl border p-4 shadow-sm transition hover:shadow-md">
-                                <input type="radio" name="status" value="published" x-model="status" class="hidden" />
-                                <div class="flex flex-col">
-                                    <span class="font-medium text-gray-900 dark:text-gray-100">Terbit Sekarang</span>
-                                    <span class="text-sm text-gray-500 dark:text-gray-400">Artikel langsung tampil setelah disimpan</span>
-                                </div>
-                            </label>
-
-                            <!-- Jadwalkan -->
-                            <label :class="status === 'scheduled'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 ring-2 ring-blue-400'
-                    : 'border-gray-300 dark:border-gray-600'" class="flex cursor-pointer items-center space-x-3 rounded-xl border p-4 shadow-sm transition hover:shadow-md">
-                                <input type="radio" name="status" value="scheduled" x-model="status" class="hidden" />
-                                <div class="flex flex-col">
-                                    <span class="font-medium text-gray-900 dark:text-gray-100">Jadwalkan Terbit</span>
-                                    <span class="text-sm text-gray-500 dark:text-gray-400">Artikel akan otomatis terbit di waktu tertentu</span>
-                                </div>
-                            </label>
-                        </div>
-
-                        <!-- Input Jadwal -->
-                        <div x-show="status==='scheduled'" x-transition class="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 p-4">
-                            <label for="scheduled_at" class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
-                                Tanggal & Jam Terbit
-                            </label>
-                            <input type="datetime-local" name="scheduled_at" id="scheduled_at" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-300 focus:ring-opacity-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 dark:focus:border-blue-400 dark:focus:ring-blue-500 p-2">
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                Biarkan kosong jika tidak ingin menjadwalkan.
-                            </p>
-                        </div>
-                    </div>
-                    @else
-                    {{-- Writer otomatis draft --}}
-                    <input type="hidden" name="status" value="draft">
-                    @endrole
-
-                    @hasanyrole('admin|super-admin')
-                    {{-- Tombol AI --}}
-                    <div class="mb-5">
-                        <label class="block font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                            Generate Konten AI
-                        </label>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">
-                            Pilih template yang sesuai, AI akan membuatkan draft konten untuk Anda.
-                        </p>
-                        <div class="flex flex-wrap gap-2 mb-4 overflow-x-auto">
-                            @foreach ($prompts as $prompt)
-                            <button type="button" class="py-2 px-4 rounded-lg text-white font-medium hover:opacity-90 transition shadow-sm hover:shadow-md flex-shrink-0" data-prompt-name="{{ $prompt->name }}" data-prompt-template="{{ $prompt->prompt_template }}" style="background-color: {{ $prompt->color ?? 'gray' }};">
-                                {{ $prompt->button_text }}
-                            </button>
-                            @endforeach
-                        </div>
-                    </div>
-                    @endhasanyrole
-
-                    {{-- Konten Artikel --}}
-                    <div class="mb-5">
-                        <label class="block font-semibold text-gray-700 dark:text-gray-200 mb-1">Isi Berita <span class="text-red-500">*</span></label>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Ketik langsung di sini atau klik tombol AI untuk membuat draft otomatis.
-                            Konten bisa dihasilkan dalam bahasa lain sesuai template.
-                        </p>
-
-                        <div id="editor" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg h-64">
-                        </div>
-                        <textarea name="content" id="content" class="hidden">{{ old('content') }}</textarea>
-                        @error('content')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+                        <p class="adm-help">Format JPG, PNG, GIF, atau SVG. Maksimal 5&nbsp;MB.</p>
+                        @error('image')
+                            <p class="adm-error">{{ $message }}</p>
                         @enderror
                     </div>
-                    {{-- Tombol Submit --}}
-                    <div class="flex items-center justify-between">
-                        <x-submit-button text="Simpan" color="blue" />
-                        <a href="{{ route('admin.articles.index') }}" class="text-blue-500 hover:text-blue-700 font-semibold">Batal</a>
-                    </div>
-                </form>
+                </div>
             </div>
         </div>
+
+        {{-- ===== Action bar (desktop) ===== --}}
+        <div class="mt-5 hidden items-center justify-between gap-3 lg:flex">
+            <a href="{{ route('admin.articles.index') }}" class="adm-btn adm-btn-ghost">
+                <x-admin.icon name="arrow-left" class="h-4 w-4" /> Batal
+            </a>
+            <button type="submit" class="adm-btn adm-btn-primary min-w-[160px]">
+                <x-admin.icon name="save" class="h-[18px] w-[18px]" />
+                Simpan Berita
+            </button>
+        </div>
+    </form>
+
+    {{-- ===== Sticky mobile action bar ===== --}}
+    <div class="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/80 bg-white/95 px-3 py-2.5 shadow-[0_-8px_30px_-18px_rgba(28,25,23,0.35)] backdrop-blur-md dark:border-stone-800 dark:bg-[#141110]/95 lg:hidden adm-safe-bottom">
+        <div class="mx-auto flex max-w-6xl items-center gap-2">
+            <a href="{{ route('admin.articles.index') }}" class="adm-btn adm-btn-secondary flex-1">Batal</a>
+            <button type="submit" form="article-form" class="adm-btn adm-btn-primary flex-[1.6]">
+                <x-admin.icon name="save" class="h-[18px] w-[18px]" /> Simpan Berita
+            </button>
+        </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+
     <link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
-    <script>
-        new TomSelect("#tags", {
-            plugins: ['remove_button'],
-            create: true,
-            sortField: {
-                field: "text",
-                direction: "asc"
-            },
-            // load old tags jika ada
-            items: @json(old('tags', [])),
-        });
-    </script>
-
-    {{-- Quill --}}
     <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
-    <script src="https://cdn.quilljs.com/1.3.7/quill.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const firstError = document.querySelector('.text-red-500.text-sm');
-            if (firstError) {
-                firstError.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                });
-            }
-            // ====== Quill Editors ======
-            const editorQuill = new Quill('#editor', {
-                placeholder: 'Tulis isi berita disini...',
-                theme: 'snow',
-                modules: {
-                    toolbar: [
-                        [{
-                            header: [1, 2, false]
-                        }],
-                        ['bold', 'italic', 'underline', 'strike'],
-                        ['link', 'image'],
-                        [{
-                            list: 'ordered'
-                        }, {
-                            list: 'bullet'
-                        }],
-                        ['blockquote', 'code-block'],
-                        ['clean']
-                    ]
+    @push('scripts')
+        <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+        <script src="https://cdn.quilljs.com/1.3.7/quill.js"></script>
+        <script>
+            function imageUploader() {
+                return {
+                    file: null,
+                    preview: null,
+                    fileName: '',
+                    fileSize: '',
+                    dragOver: false,
 
-                }
-            });
-            const contentTextarea = document.getElementById('content');
-            if (contentTextarea.value) editorQuill.root.innerHTML = contentTextarea.value;
-            editorQuill.on('text-change', function() {
-                contentTextarea.value = editorQuill.root.innerHTML;
-            });
-            editorQuill.root.classList.add('dark:text-gray-100');
-            // ====== AI Generation Functions ======
-            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const aiButtons = document.querySelectorAll('[data-prompt-name]');
+                    handleFile(event) {
+                        const f = event.target.files[0];
+                        if (f) this.assignFile(f);
+                    },
 
-            function setButtonLoading(button, loading = true) {
-                const loadingText = 'Membuat...';
-                if (loading) {
-                    button.dataset.originalText = button.textContent;
-                    button.innerHTML = `
-                     <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l2-2.647z"></path>
-                    </svg>
-                    ${loadingText}
-                `;
-                    button.disabled = true;
-                    aiButtons.forEach(btn => {
-                        btn.disabled = true;
-                        btn.classList.add('opacity-50', 'cursor-not-allowed');
-                    });
-                } else {
-                    button.innerHTML = button.dataset.originalText;
-                    button.disabled = false;
-                    aiButtons.forEach(btn => {
-                        btn.disabled = false;
-                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                    });
-                }
-            }
-            async function callAI(prompt, button) {
-                setButtonLoading(button, true);
-                try {
-                    const res = await fetch("{{ route('admin.articles.generate-content') }}", {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify({
-                            prompt
-                        })
-                    });
+                    handleDrop(event) {
+                        const f = event.dataTransfer.files[0];
+                        if (!f) return;
+                        this.assignFile(f);
+                        this.$refs.input.files = event.dataTransfer.files;
+                        this.dragOver = false;
+                    },
 
-                    const data = await res.json();
-                    if (res.ok) {
-                        try {
-                            let content = data.content;
-                            content = content.replace(/^```html\s*/, '').replace(/```$/, '');
-                            const delta = editorQuill.clipboard.convert(content);
-                            editorQuill.setContents(delta, 'silent');
-                            contentTextarea.value = editorQuill.root.innerHTML;
-
-                        } catch (err) {
-                            console.error("Gagal set aiQuill content:", err);
-                            alert("Gagal memuat konten AI.");
-                        }
-                    } else {
-                        alert('Gagal generate: ' + data.error);
-                    }
-                } catch (e) {
-                    console.error(e);
-                    alert('Kesalahan server/jaringan.');
-                } finally {
-                    setButtonLoading(button, false);
-                }
-            }
-            aiButtons.forEach(button => {
-                button.addEventListener('click', function() {
-                    const promptTemplate = this.dataset.promptTemplate;
-                    const promptName = this.dataset.promptName;
-                    const title = document.getElementById('title').value.trim();
-                    const categorySelect = document.querySelector('select[name="category_id"]');
-                    const category = categorySelect.options[categorySelect.selectedIndex].text;
-                    const location = document.getElementById('location').value.trim();
-                    const facts = document.getElementById('facts').value.trim();
-                    const quotes = document.getElementById('quotes').value.trim();
-                    const content = document.getElementById('content').value.trim();
-
-                    if (promptName === "rapikan_tambah_konten") {
-                        if (!content) {
-                            alert('Masukkan konten terlebih dahulu untuk dirapikan & ditambahkan!');
-                            editorQuill.focus();
+                    assignFile(f) {
+                        if (f.size > 5 * 1024 * 1024) {
+                            alert('Ukuran maksimal 5MB!');
+                            this.resetFile();
                             return;
                         }
-                        const finalPrompts = promptTemplate.replace(/{konten}/g, content);
-                        callAI(finalPrompts, this);
-                    } else {
+                        this.file = f;
+                        this.fileName = f.name;
+                        this.fileSize = (f.size / 1024 / 1024).toFixed(2) + ' MB';
+
+                        const reader = new FileReader();
+                        reader.onload = e => this.preview = e.target.result;
+                        reader.readAsDataURL(f);
+
+                        const dataTransfer = new DataTransfer();
+                        dataTransfer.items.add(f);
+                        this.$refs.input.files = dataTransfer.files;
+                    },
+
+                    resetFile() {
+                        this.file = null;
+                        this.preview = null;
+                        this.fileName = '';
+                        this.fileSize = '';
+                        if (this.$refs.input) this.$refs.input.value = '';
+                    }
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                // ==== Title counter ====
+                const titleInput = document.getElementById('title');
+                const titleCount = document.getElementById('title-count');
+                if (titleInput && titleCount) {
+                    const updateTitleCount = () => {
+                        titleCount.textContent = titleInput.value.length + ' / 255';
+                        titleCount.classList.toggle('text-silet-red', titleInput.value.length > 255);
+                    };
+                    titleInput.addEventListener('input', updateTitleCount);
+                    updateTitleCount();
+                }
+
+                // ==== Tags (Tom Select) ====
+                if (window.TomSelect && document.getElementById('tags')) {
+                    new TomSelect('#tags', {
+                        plugins: ['remove_button'],
+                        create: true,
+                        persist: false,
+                        maxOptions: null,
+                        sortField: { field: 'text', direction: 'asc' },
+                        items: @json(old('tags', [])),
+                        placeholder: 'Pilih atau ketik tag baru...',
+                    });
+                }
+
+                // ==== Quill editor ====
+                const editorElement = document.getElementById('editor');
+                const contentTextarea = document.getElementById('content');
+                if (!editorElement || !contentTextarea || !window.Quill) return;
+
+                const editorQuill = new Quill('#editor', {
+                    placeholder: 'Tulis isi berita di sini...',
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            [{ header: [1, 2, false] }],
+                            ['bold', 'italic', 'underline', 'strike'],
+                            ['link', 'image'],
+                            [{ list: 'ordered' }, { list: 'bullet' }],
+                            ['blockquote', 'code-block'],
+                            ['clean']
+                        ]
+                    }
+                });
+
+                if (contentTextarea.value) editorQuill.root.innerHTML = contentTextarea.value;
+
+                const wordCount = document.getElementById('word-count');
+                const updateWordCount = () => {
+                    const text = editorQuill.getText().trim();
+                    const words = text ? text.split(/\s+/).length : 0;
+                    if (wordCount) wordCount.textContent = words + ' kata';
+                    contentTextarea.value = editorQuill.root.innerHTML;
+                };
+                editorQuill.on('text-change', updateWordCount);
+                updateWordCount();
+
+                const form = document.getElementById('article-form');
+                if (form) {
+                    form.addEventListener('submit', function (e) {
+                        contentTextarea.value = editorQuill.root.innerHTML;
+                        if (!contentTextarea.value.trim() || editorQuill.getText().trim() === '') {
+                            alert('Konten tidak boleh kosong!');
+                            e.preventDefault();
+                            editorQuill.focus();
+                        }
+                    });
+                }
+
+                // ==== AI generation ====
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                const aiButtons = Array.from(document.querySelectorAll('[data-prompt-name]'));
+
+                function setButtonsLoading(activeButton, loading) {
+                    aiButtons.forEach(btn => {
+                        if (loading) {
+                            btn.dataset.originalText = btn.innerHTML;
+                            if (btn === activeButton) {
+                                btn.innerHTML = '<span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span> Membuat...';
+                            }
+                            btn.disabled = true;
+                            btn.classList.add('opacity-50', 'cursor-not-allowed');
+                        } else {
+                            if (btn.dataset.originalText) btn.innerHTML = btn.dataset.originalText;
+                            btn.disabled = false;
+                            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        }
+                    });
+                }
+
+                async function callAI(prompt, button) {
+                    setButtonsLoading(button, true);
+                    try {
+                        const res = await fetch("{{ route('admin.articles.generate-content') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: JSON.stringify({ prompt })
+                        });
+
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok && typeof data.content === 'string') {
+                            try {
+                                let content = data.content.replace(/^```html\s*/i, '').replace(/```$/, '').trim();
+                                const delta = editorQuill.clipboard.convert(content);
+                                editorQuill.setContents(delta, 'silent');
+                                updateWordCount();
+                                editorQuill.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            } catch (err) {
+                                console.error('Gagal memuat konten AI:', err);
+                                alert('Gagal memuat konten AI.');
+                            }
+                        } else {
+                            alert('Gagal generate: ' + (data.error || data.message || 'Terjadi kesalahan.'));
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        alert('Kesalahan server/jaringan.');
+                    } finally {
+                        setButtonsLoading(button, false);
+                    }
+                }
+
+                aiButtons.forEach(button => {
+                    button.addEventListener('click', function () {
+                        const promptTemplate = this.dataset.promptTemplate || '';
+                        const promptName = this.dataset.promptName;
+                        const title = (document.getElementById('title')?.value || '').trim();
+                        const categorySelect = document.querySelector('select[name="category_id"]');
+                        const category = categorySelect && categorySelect.selectedIndex >= 0
+                            ? categorySelect.options[categorySelect.selectedIndex].text
+                            : '';
+                        const location = (document.getElementById('location')?.value || '').trim();
+                        const facts = (document.getElementById('facts')?.value || '').trim();
+                        const quotes = (document.getElementById('quotes')?.value || '').trim();
+                        const content = contentTextarea.value.trim();
+
+                        if (promptName === 'rapikan_tambah_konten') {
+                            if (!content) {
+                                alert('Masukkan konten terlebih dahulu untuk dirapikan & ditambahkan!');
+                                editorQuill.focus();
+                                return;
+                            }
+                            callAI(promptTemplate.replace(/{konten}/g, content), this);
+                            return;
+                        }
+
                         if (!title) {
                             alert('Masukkan judul terlebih dahulu!');
-                            document.getElementById('title').focus();
+                            document.getElementById('title')?.focus();
                             return;
                         }
                         if (!location) {
                             alert('Masukkan Detail Lokasi terlebih dahulu!');
-                            document.getElementById('location').focus();
+                            document.getElementById('location')?.focus();
                             return;
                         }
                         if (!facts) {
                             alert('Masukkan Fakta / Kronologi terlebih dahulu!');
-                            document.getElementById('facts').focus();
+                            document.getElementById('facts')?.focus();
                             return;
                         }
+
                         const finalPrompt = promptTemplate
                             .replace(/{title}/g, title)
                             .replace(/{category}/g, category)
-                            .replace(/{location}/g, location || "Tidak disebutkan")
-                            .replace(/{facts}/g, facts || "Tidak ada fakta tambahan")
-                            .replace(/{quotes}/g, quotes || "Tidak ada kutipan");
+                            .replace(/{location}/g, location || 'Tidak disebutkan')
+                            .replace(/{facts}/g, facts || 'Tidak ada fakta tambahan')
+                            .replace(/{quotes}/g, quotes || 'Tidak ada kutipan');
                         callAI(finalPrompt, this);
-                    }
-
+                    });
                 });
-            });
-        });
-        document.getElementById('article-form').addEventListener('submit', function(e) {
-            // pastikan hidden textarea selalu ter-update
-            contentTextarea.value = editorQuill.root.innerHTML;
 
-            // optional: validasi kosong
-            if (!contentTextarea.value.trim() || editorQuill.getText().trim() === '') {
-                alert('Konten tidak boleh kosong!');
-                e.preventDefault();
-            }
-        });
-    </script>
-
-
-    <script>
-        function imageUploader() {
-            return {
-                file: null,
-                preview: null,
-                fileName: '',
-                fileSize: '',
-                dragOver: false,
-
-                handleFile(event) {
-                    const f = event.target.files[0];
-                    if (!f) return;
-                    this.assignFile(f);
-                },
-
-                handleDrop(event) {
-                    const f = event.dataTransfer.files[0];
-                    if (!f) return;
-                    this.assignFile(f);
-                    this.$refs.input.files = event.dataTransfer.files; // Kunci: Laravel bisa menerima file
-                    this.dragOver = false;
-                },
-
-                assignFile(f) {
-                    if (f.size > 5 * 1024 * 1024) {
-                        alert('Ukuran maksimal 5MB!');
-                        this.resetFile();
-                        return;
-                    }
-                    this.file = f;
-                    this.fileName = f.name;
-                    this.fileSize = (f.size / 1024 / 1024).toFixed(2) + ' MB';
-
-                    // Preview
-                    const reader = new FileReader();
-                    reader.onload = e => this.preview = e.target.result;
-                    reader.readAsDataURL(f);
-
-                    // Assign file ke input supaya Laravel bisa menerima
-                    const dataTransfer = new DataTransfer();
-                    dataTransfer.items.add(f);
-                    this.$refs.input.files = dataTransfer.files;
-                },
-
-                resetFile() {
-                    this.file = null;
-                    this.preview = null;
-                    this.fileName = '';
-                    this.fileSize = '';
-                    this.$refs.input.value = '';
+                // ==== Scroll ke error pertama ====
+                const firstError = document.querySelector('.adm-error');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
-            }
-        }
-    </script>
-</x-app-layout>
+            });
+        </script>
+    @endpush
+</x-admin-layout>

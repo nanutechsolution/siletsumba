@@ -13,6 +13,7 @@ export default {
             fontFamily: {
                 sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
                 serif: ['"Source Serif 4"', 'Georgia', 'Cambria', 'serif'],
+                display: ['"Source Serif 4"', 'Georgia', 'Cambria', 'serif'],
             },
             fontSize: {
                 'fluid-h1': 'clamp(1.5rem, 5vw, 3rem)',

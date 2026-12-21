@@ -1,121 +1,119 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Manajemen Kategori') }}
-        </h2>
-    </x-slot>
+<x-admin-layout title="Kategori">
+    <x-admin.page-header
+        eyebrow="Klasifikasi Konten"
+        title="Manajemen Kategori"
+        description="Atur rubrik berita beserta warna identitasnya.">
+        <x-slot:actions>
+            <a href="{{ route('admin.categories.create') }}" class="adm-btn adm-btn-primary">
+                <x-admin.icon name="plus" class="h-[18px] w-[18px]" /> Tambah Kategori
+            </a>
+        </x-slot:actions>
+    </x-admin.page-header>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            @if (session('success'))
-                <div class="bg-green-100 dark:bg-green-900 border border-green-400 dark:border-green-600 text-green-700 dark:text-green-300 px-4 py-3 rounded relative mb-4"
-                    role="alert">
-                    {{ session('success') }}
+    {{-- Mobile cards --}}
+    <div class="space-y-3 md:hidden">
+        @forelse ($categories as $category)
+            <div class="adm-card overflow-hidden">
+                <div class="flex items-center gap-3 p-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm"
+                        style="background-color: {{ $category->color ?: '#57534e' }};">
+                        {{ mb_strtoupper(mb_substr($category->name, 0, 1)) }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-display text-base font-bold text-stone-900 dark:text-stone-100">{{ $category->name }}</p>
+                        <p class="truncate text-xs text-stone-500 dark:text-stone-400">/{{ $category->slug }}</p>
+                    </div>
+                    <span class="h-4 w-4 shrink-0 rounded-full ring-2 ring-white shadow dark:ring-stone-700"
+                        style="background-color: {{ $category->color ?: '#57534e' }};" title="{{ $category->color }}"></span>
                 </div>
-            @endif
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <div class="flex justify-between items-center mb-6">
-                        <a href="{{ route('admin.categories.create') }}"
-                            class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded transition">
-                            Tambah Kategori
-                        </a>
-                    </div>
+                <div class="grid grid-cols-2 gap-2 border-t border-stone-100 bg-stone-50/60 px-4 py-3 dark:border-stone-800 dark:bg-white/[0.02]">
+                    <a href="{{ route('admin.categories.edit', $category->slug) }}" class="adm-btn adm-btn-sm adm-btn-secondary w-full">
+                        <x-admin.icon name="edit" class="h-4 w-4" /> Edit
+                    </a>
+                    <form action="{{ route('admin.categories.destroy', $category->slug) }}" method="POST"
+                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="adm-btn adm-btn-sm adm-btn-danger-soft w-full">
+                            <x-admin.icon name="trash" class="h-4 w-4" /> Hapus
+                        </button>
+                    </form>
+                </div>
+            </div>
+        @empty
+            <div class="adm-card px-5 py-12 text-center">
+                <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-400 dark:bg-white/5">
+                    <x-admin.icon name="folder" class="h-6 w-6" />
+                </span>
+                <p class="mt-3 text-sm font-medium text-stone-600 dark:text-stone-300">Belum ada kategori.</p>
+                <a href="{{ route('admin.categories.create') }}" class="adm-btn adm-btn-primary adm-btn-sm mt-3">Tambah kategori</a>
+            </div>
+        @endforelse
+    </div>
 
-                    {{-- Tampilan Desktop (Tabel) --}}
-                    <div class="hidden md:block overflow-x-auto">
-                        <table
-                            class="min-w-full bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead class="bg-gray-50 dark:bg-gray-700">
-                                <tr>
-                                    <th
-                                        class="py-2 px-4 border-b dark:border-gray-600 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Nama</th>
-                                    <th
-                                        class="py-2 px-4 border-b dark:border-gray-600 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Warna</th>
-                                    <th
-                                        class="py-2 px-4 border-b dark:border-gray-600 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                @forelse ($categories as $category)
-                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                        <td class="py-2 px-4 whitespace-nowrap">{{ $category->name }}</td>
-                                        <td class="py-2 px-4 text-center whitespace-nowrap">
-                                            <span class="px-3 py-1 rounded text-white"
-                                                style="background-color: {{ $category->color }};">
-                                                {{ $category->name }}
-                                            </span>
-                                        </td>
-                                        <td class="py-2 px-4 text-center whitespace-nowrap">
-                                            <a href="{{ route('admin.categories.edit', $category->slug) }}"
-                                                class="inline-block px-3 py-1 text-xs font-semibold text-white bg-yellow-500 rounded hover:bg-yellow-600 transition">
-                                                Edit
-                                            </a>
-                                            <form action="{{ route('admin.categories.destroy', $category->slug) }}"
-                                                method="POST" class="inline-block"
-                                                onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori ini?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit"
-                                                    class="inline-block px-3 py-1 text-xs font-semibold text-white bg-red-500 rounded hover:bg-red-600 transition">
-                                                    Hapus
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="3" class="py-4 text-center text-gray-500 dark:text-gray-400">
-                                            Tidak ada kategori.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {{-- Tampilan Mobile (Cards) --}}
-                    <div class="md:hidden space-y-4">
-                        @forelse ($categories as $category)
-                            <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg shadow-sm">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="font-bold text-lg text-gray-900 dark:text-gray-100">{{ $category->name }}
-                                    </h4>
-                                    <span style="background-color: {{ $category->color }};"
-                                        class="px-3 py-1 rounded-full text-white text-sm">{{ $category->name }}</span>
+    {{-- Desktop table --}}
+    <div class="adm-card hidden overflow-hidden md:block">
+        <div class="adm-table-wrap">
+            <table class="adm-table min-w-[560px]">
+                <thead>
+                    <tr>
+                        <th>Kategori</th>
+                        <th>Slug</th>
+                        <th>Warna</th>
+                        <th class="text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($categories as $category)
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+                                        style="background-color: {{ $category->color ?: '#57534e' }};">
+                                        {{ mb_strtoupper(mb_substr($category->name, 0, 1)) }}
+                                    </span>
+                                    <span class="font-semibold text-stone-900 dark:text-stone-100">{{ $category->name }}</span>
                                 </div>
-                                <div class="mt-4 flex items-center justify-end text-sm font-medium">
-                                    <a href="{{ route('admin.categories.edit', $category->slug) }}"
-                                        class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 transition">
-                                        Edit
+                            </td>
+                            <td class="text-xs text-stone-500 dark:text-stone-400">{{ $category->slug }}</td>
+                            <td>
+                                <span class="inline-flex items-center gap-2 text-xs font-medium text-stone-600 dark:text-stone-300">
+                                    <span class="h-4 w-4 rounded-full ring-1 ring-black/10" style="background-color: {{ $category->color ?: '#57534e' }};"></span>
+                                    {{ $category->color ?: '#57534e' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <a href="{{ route('admin.categories.edit', $category->slug) }}" class="adm-icon-btn !h-9 !w-9" title="Edit" aria-label="Edit {{ $category->name }}">
+                                        <x-admin.icon name="edit" class="h-4 w-4" />
                                     </a>
-                                    <form action="{{ route('admin.categories.destroy', $category->slug) }}"
-                                        method="POST" class="inline-block ml-4"
-                                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori ini?');">
+                                    <form action="{{ route('admin.categories.destroy', $category->slug) }}" method="POST"
+                                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori ini?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit"
-                                            class="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200 transition">
-                                            Hapus
+                                        <button type="submit" class="adm-icon-btn !h-9 !w-9 hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-500/10"
+                                            title="Hapus" aria-label="Hapus {{ $category->name }}">
+                                            <x-admin.icon name="trash" class="h-4 w-4" />
                                         </button>
                                     </form>
                                 </div>
-                            </div>
-                        @empty
-                            <div
-                                class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg shadow-sm text-center text-gray-500 dark:text-gray-400">
-                                Tidak ada kategori.</div>
-                        @endforelse
-                    </div>
-
-                    <div class="mt-4">
-                        {{ $categories->links() }}
-                    </div>
-
-                </div>
-            </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-12 text-center">
+                                <p class="text-sm text-stone-500 dark:text-stone-400">Belum ada kategori.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
-</x-app-layout>
+
+    @if ($categories->hasPages())
+        <div class="mt-5">
+            {{ $categories->links('admin.partials.pagination') }}
+        </div>
+    @endif
+</x-admin-layout>

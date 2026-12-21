@@ -1,164 +1,178 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Moderasi Komentar') }}
-        </h2>
-    </x-slot>
-
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            @if (session('success'))
-                <div class="bg-green-100 dark:bg-green-900 border border-green-400 dark:border-green-700 text-green-700 dark:text-green-300 px-4 py-3 rounded relative mb-4"
-                    role="alert">
-                    {{ session('success') }}
-                </div>
+<x-admin-layout title="Komentar">
+    <x-admin.page-header
+        eyebrow="Interaksi Pembaca"
+        title="Moderasi Komentar"
+        description="Tinjau, setujui, atau tolak komentar sebelum tampil di situs.">
+        <x-slot:actions>
+            @if ($pendingComments > 0)
+                <span class="adm-chip bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300">
+                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                    {{ $pendingComments }} menunggu
+                </span>
             @endif
+        </x-slot:actions>
+    </x-admin.page-header>
 
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    {{-- Tampilan Mobile (Cards) --}}
-                    <div class="md:hidden space-y-4">
-                        @forelse ($comments as $comment)
-                            <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg shadow-sm">
-                                <div class="flex items-center space-x-2">
-                                    <span class="font-bold">{{ $comment->name }}</span>
-                                    <span class="text-xs text-gray-500 dark:text-gray-400">di
-                                        {{ $comment->article->title }}</span>
+    {{-- Mobile cards --}}
+    <div class="space-y-3 md:hidden">
+        @forelse ($comments as $comment)
+            <article class="adm-card p-4">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400">
+                        <x-admin.icon name="user" class="h-[18px] w-[18px]" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="truncate text-sm font-semibold text-stone-900 dark:text-stone-100">{{ $comment->name }}</p>
+                            <x-status-badge :status="$comment->status" />
+                        </div>
+                        <p class="mt-0.5 text-[11px] text-stone-400">{{ $comment->created_at->diffForHumans() }}</p>
+                        <p class="mt-2 whitespace-pre-line break-words text-[13px] leading-relaxed text-stone-600 dark:text-stone-300">{{ $comment->body }}</p>
+                        @if ($comment->article)
+                            <a href="{{ route('articles.show', $comment->article->slug) }}" target="_blank" rel="noopener"
+                                class="mt-2.5 flex items-center gap-1.5 rounded-lg bg-stone-50 px-2.5 py-1.5 text-[11px] font-medium text-stone-500 transition hover:text-silet-red dark:bg-white/[0.03] dark:text-stone-400 dark:hover:text-red-400">
+                                <x-admin.icon name="newspaper" class="h-3.5 w-3.5 shrink-0" />
+                                <span class="truncate">{{ $comment->article->title }}</span>
+                                <x-admin.icon name="external" class="ms-auto h-3 w-3 shrink-0" />
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="mt-4 flex flex-wrap gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+                    @if ($comment->status === 'pending')
+                        <form action="{{ route('admin.comments.approve', $comment->id) }}" method="POST" class="flex-1">
+                            @csrf
+                            <button type="submit" class="adm-btn adm-btn-sm w-full bg-emerald-600 text-white hover:bg-emerald-700">
+                                <x-admin.icon name="check" class="h-4 w-4" /> Setujui
+                            </button>
+                        </form>
+                        <form action="{{ route('admin.comments.reject', $comment->id) }}" method="POST" class="flex-1">
+                            @csrf
+                            <button type="submit" class="adm-btn adm-btn-sm adm-btn-secondary w-full">
+                                Tolak
+                            </button>
+                        </form>
+                    @endif
+                    <a href="{{ route('admin.comments.edit', $comment->id) }}" class="adm-btn adm-btn-sm adm-btn-secondary flex-1">
+                        <x-admin.icon name="edit" class="h-4 w-4" /> Edit
+                    </a>
+                    <form action="{{ route('admin.comments.destroy', $comment->id) }}" method="POST" class="flex-1"
+                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus komentar ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="adm-btn adm-btn-sm adm-btn-danger-soft w-full">
+                            <x-admin.icon name="trash" class="h-4 w-4" /> Hapus
+                        </button>
+                    </form>
+                </div>
+            </article>
+        @empty
+            <div class="adm-card px-5 py-12 text-center">
+                <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                    <x-admin.icon name="check-circle" class="h-6 w-6" />
+                </span>
+                <p class="mt-3 text-sm font-medium text-stone-600 dark:text-stone-300">Belum ada komentar.</p>
+            </div>
+        @endforelse
+    </div>
+
+    {{-- Desktop table --}}
+    <div class="adm-card hidden overflow-hidden md:block">
+        <div class="adm-table-wrap">
+            <table class="adm-table min-w-[820px]">
+                <thead>
+                    <tr>
+                        <th>Pengirim</th>
+                        <th>Komentar</th>
+                        <th>Artikel</th>
+                        <th>Status</th>
+                        <th class="text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($comments as $comment)
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-2.5">
+                                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-white/5 dark:text-stone-400">
+                                        <x-admin.icon name="user" class="h-4 w-4" />
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-semibold text-stone-900 dark:text-stone-100">{{ $comment->name }}</p>
+                                        <p class="text-[11px] text-stone-400">{{ $comment->created_at->diffForHumans() }}</p>
+                                    </div>
                                 </div>
-                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">{{ $comment->body }}</p>
-                                <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">Status:
+                            </td>
+                            <td>
+                                <p class="max-w-[280px] truncate text-[13px] text-stone-600 dark:text-stone-300" title="{{ $comment->body }}">
+                                    {{ $comment->body }}
+                                </p>
+                            </td>
+                            <td>
+                                @if ($comment->article)
+                                    <a href="{{ route('articles.show', $comment->article->slug) }}" target="_blank" rel="noopener"
+                                        class="block max-w-[180px] truncate text-xs font-medium text-silet-red hover:underline dark:text-red-400">
+                                        {{ $comment->article->title }}
+                                    </a>
+                                @else
+                                    <span class="text-xs text-stone-400">—</span>
+                                @endif
+                            </td>
+                            <td>
+                                <x-status-badge :status="$comment->status" />
+                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
                                     @if ($comment->status === 'pending')
-                                        <span class="text-yellow-600 dark:text-yellow-400 font-medium">Pending</span>
-                                    @elseif ($comment->status === 'approved')
-                                        <span class="text-green-600 dark:text-green-400 font-medium">Disetujui</span>
-                                    @else
-                                        <span class="text-red-600 dark:text-red-400 font-medium">Ditolak</span>
-                                    @endif
-                                </div>
-                                <div class="mt-4 flex flex-wrap gap-2 justify-end text-sm font-medium">
-                                    @if ($comment->status === 'pending')
-                                        <form action="{{ route('admin.comments.approve', $comment->id) }}"
-                                            method="POST">
+                                        <form action="{{ route('admin.comments.approve', $comment->id) }}" method="POST">
                                             @csrf
-                                            <button type="submit"
-                                                class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded transition">Setujui</button>
+                                            <button type="submit" class="adm-icon-btn !h-9 !w-9 hover:!bg-emerald-50 hover:!text-emerald-600 dark:hover:!bg-emerald-500/10"
+                                                title="Setujui" aria-label="Setujui komentar {{ $comment->name }}">
+                                                <x-admin.icon name="check" class="h-4 w-4" />
+                                            </button>
                                         </form>
-                                        <form action="{{ route('admin.comments.reject', $comment->id) }}"
-                                            method="POST">
+                                        <form action="{{ route('admin.comments.reject', $comment->id) }}" method="POST">
                                             @csrf
-                                            <button type="submit"
-                                                class="bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-1 rounded transition">Tolak</button>
+                                            <button type="submit" class="adm-icon-btn !h-9 !w-9 hover:!bg-amber-50 hover:!text-amber-600 dark:hover:!bg-amber-500/10"
+                                                title="Tolak" aria-label="Tolak komentar {{ $comment->name }}">
+                                                <x-admin.icon name="x" class="h-4 w-4" />
+                                            </button>
                                         </form>
                                     @endif
-                                    <a href="{{ route('admin.comments.edit', $comment->id) }}"
-                                        class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition">Edit</a>
+                                    <a href="{{ route('admin.comments.edit', $comment->id) }}" class="adm-icon-btn !h-9 !w-9" title="Edit" aria-label="Edit komentar {{ $comment->name }}">
+                                        <x-admin.icon name="edit" class="h-4 w-4" />
+                                    </a>
                                     <form action="{{ route('admin.comments.destroy', $comment->id) }}" method="POST"
-                                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus komentar ini?');">
+                                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus komentar ini?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit"
-                                            class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded transition">Hapus</button>
+                                        <button type="submit" class="adm-icon-btn !h-9 !w-9 hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-500/10"
+                                            title="Hapus" aria-label="Hapus komentar {{ $comment->name }}">
+                                            <x-admin.icon name="trash" class="h-4 w-4" />
+                                        </button>
                                     </form>
                                 </div>
-                            </div>
-                        @empty
-                            <div
-                                class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg shadow-sm text-center text-gray-500 dark:text-gray-400">
-                                Tidak ada komentar.</div>
-                        @endforelse
-                    </div>
-
-                    {{-- Tampilan Desktop (Tabel) --}}
-                    <div class="hidden md:block overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead class="bg-gray-50 dark:bg-gray-700">
-                                <tr>
-                                    <th
-                                        class="py-3 px-4 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Nama</th>
-                                    <th
-                                        class="py-3 px-4 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Komentar</th>
-                                    <th
-                                        class="py-3 px-4 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Artikel</th>
-                                    <th
-                                        class="py-3 px-4 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Status</th>
-                                    <th
-                                        class="py-3 px-4 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                        Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                @forelse ($comments as $comment)
-                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150">
-                                        <td class="py-4 px-4 whitespace-nowrap text-sm font-medium">{{ $comment->name }}
-                                        </td>
-                                        <td
-                                            class="py-4 px-4 text-sm text-gray-500 dark:text-gray-400 max-w-sm truncate">
-                                            {{ $comment->body }}</td>
-                                        <td
-                                            class="py-4 px-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                            <a href="{{ route('articles.show', $comment->article->slug) }}"
-                                                class="text-blue-600 hover:text-blue-800 dark:text-blue-400"
-                                                target="_blank">{{ $comment->article->title }}</a>
-                                        </td>
-                                        <td class="py-4 px-4 whitespace-nowrap text-center text-sm">
-                                            @if ($comment->status === 'pending')
-                                                <span
-                                                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">Pending</span>
-                                            @elseif ($comment->status === 'approved')
-                                                <span
-                                                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">Disetujui</span>
-                                            @else
-                                                <span
-                                                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">Ditolak</span>
-                                            @endif
-                                        </td>
-                                        <td class="py-4 px-4 whitespace-nowrap text-center text-sm font-medium">
-                                            @if ($comment->status === 'pending')
-                                                <form action="{{ route('admin.comments.approve', $comment->id) }}"
-                                                    method="POST" class="inline-block">
-                                                    @csrf
-                                                    <button type="submit"
-                                                        class="text-green-600 hover:text-green-800 dark:text-green-400 transition">{{ __('Setujui') }}</button>
-                                                </form>
-                                                <form action="{{ route('admin.comments.reject', $comment->id) }}"
-                                                    method="POST" class="inline-block ml-4">
-                                                    @csrf
-                                                    <button type="submit"
-                                                        class="text-yellow-600 hover:text-yellow-800 dark:text-yellow-400 transition">{{ __('Tolak') }}</button>
-                                                </form>
-                                            @endif
-                                            <a href="{{ route('admin.comments.edit', $comment->id) }}"
-                                                class="text-blue-600 hover:text-blue-800 dark:text-blue-400 transition ml-4">{{ __('Edit') }}</a>
-                                            <form action="{{ route('admin.comments.destroy', $comment->id) }}"
-                                                method="POST" class="inline-block ml-4"
-                                                onsubmit="return confirm('Apakah Anda yakin ingin menghapus komentar ini?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit"
-                                                    class="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200 transition">{{ __('Hapus') }}</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="py-4 text-center text-gray-500 dark:text-gray-400">
-                                            Tidak ada komentar.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="mt-4">
-                        {{ $comments->links() }}
-                    </div>
-
-                </div>
-            </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="py-12 text-center">
+                                <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                    <x-admin.icon name="check-circle" class="h-6 w-6" />
+                                </span>
+                                <p class="mt-3 text-sm font-medium text-stone-600 dark:text-stone-300">Belum ada komentar.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
-</x-app-layout>
+
+    @if ($comments->hasPages())
+        <div class="mt-5">
+            {{ $comments->links('admin.partials.pagination') }}
+        </div>
+    @endif
+</x-admin-layout>

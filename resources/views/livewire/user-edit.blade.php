@@ -1,168 +1,164 @@
-<div class="max-w-4xl mx-auto p-4">
-    <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
-        <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6">
-            Edit Pengguna
-        </h2>
-        <form wire:submit="submit" class="space-y-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Nama</label>
-                    <input wire:model.live="name" id="name" type="text"
-                        class="mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring focus:ring-blue-500 px-3 py-2 text-sm shadow-sm">
-                    @error('name')
-                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="email"
-                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-                    <input wire:model.live="email" id="email" type="email"
-                        class="mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring focus:ring-blue-500 px-3 py-2 text-sm shadow-sm">
-                    @error('email')
-                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label for="password"
-                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
-                    <div class="relative mt-1">
-                        <input wire:model="password" id="password" type="{{ $type }}"
-                            autocomplete="new-password"
-                            class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring focus:ring-blue-500 px-3 py-2 text-sm shadow-sm pr-10">
-                        <button type="button" wire:click="togglePassword"
-                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-600 dark:text-gray-400">
-                            @if ($type == 'password')
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
-                                    </path>
-                                </svg>
-                            @else
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7 1.274-4.057 5.064-7 9.542-7 1.154 0 2.275.228 3.321.675M15 12a3 3 0 11-6 0 3 3 0 016 0z">
-                                    </path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M10 14a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M21 21l-6-6M3 3l6 6"></path>
-                                </svg>
-                            @endif
-                        </button>
-                    </div>
-                    @error('password')
-                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="password_confirmation"
-                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Konfirmasi Password</label>
-                    <div class="relative mt-1">
-                        <input wire:model="password_confirmation" id="password_confirmation" autocomplete="new-password"
-                            type="{{ $type }}"
-                            class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring focus:ring-blue-500 px-3 py-2 text-sm shadow-sm pr-10">
-                    </div>
+<div class="mx-auto max-w-4xl">
+    <form wire:submit="submit" class="space-y-4 sm:space-y-5">
+        {{-- ===== Data Akun ===== --}}
+        <section class="adm-card p-4 sm:p-6">
+            <div class="mb-5 flex items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-silet-red/10 text-silet-red dark:bg-silet-red/15 dark:text-red-400">
+                    <x-admin.icon name="user" class="h-5 w-5" />
+                </span>
+                <div class="min-w-0">
+                    <h2 class="adm-section-title">Akun Pengguna</h2>
+                    <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">Perbarui nama, email, password, dan role.</p>
                 </div>
             </div>
 
-            <div>
-                <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Peran</label>
-                <select wire:model.defer="role" class="input">
-                    @foreach ($roles as $r)
-                        <option value="{{ $r->name }}">{{ ucfirst($r->name) }}</option>
-                    @endforeach
-                </select>
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="name" class="adm-label">Nama Lengkap <span class="text-silet-red">*</span></label>
+                        <input wire:model.live="name" id="name" type="text" class="adm-input" autocomplete="off">
+                        @error('name')
+                            <p class="adm-error">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                @error('role')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
+                    <div>
+                        <label for="email" class="adm-label">Email <span class="text-silet-red">*</span></label>
+                        <input wire:model.live="email" id="email" type="email" class="adm-input" autocomplete="off">
+                        @error('email')
+                            <p class="adm-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="password" class="adm-label">Password Baru</label>
+                        <div class="relative">
+                            <input wire:model="password" id="password" type="{{ $type }}" autocomplete="new-password"
+                                placeholder="Kosongkan jika tidak diubah" class="adm-input pr-12">
+                            <button type="button" wire:click="togglePassword"
+                                class="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+                                aria-label="Tampilkan atau sembunyikan password">
+                                <x-admin.icon name="eye" class="h-[18px] w-[18px]" />
+                            </button>
+                        </div>
+                        <p class="adm-help">Minimal 8 karakter. Biarkan kosong untuk mempertahankan password lama.</p>
+                        @error('password')
+                            <p class="adm-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="password_confirmation" class="adm-label">Konfirmasi Password</label>
+                        <input wire:model="password_confirmation" id="password_confirmation" type="{{ $type }}"
+                            autocomplete="new-password" placeholder="Ulangi password baru" class="adm-input">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="role" class="adm-label">Peran <span class="text-silet-red">*</span></label>
+                    <select wire:model.defer="role" id="role" class="adm-input">
+                        @foreach ($roles as $r)
+                            <option value="{{ $r->name }}">{{ ucfirst($r->name) }}</option>
+                        @endforeach
+                    </select>
+                    @error('role')
+                        <p class="adm-error">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+        </section>
+
+        {{-- ===== Profil Publik ===== --}}
+        <section class="adm-card p-4 sm:p-6">
+            <div class="mb-5 flex items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sumba-gold/10 text-sumba-gold dark:text-amber-400">
+                    <x-admin.icon name="id-card" class="h-5 w-5" />
+                </span>
+                <div class="min-w-0">
+                    <h2 class="adm-section-title">Profil Publik</h2>
+                    <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">Foto, bio, dan tautan sosial pengguna.</p>
+                </div>
             </div>
 
-            <div>
-                <label for="profile_photo_path" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Foto
-                    Profil</label>
-                <input wire:model.live="profile_photo_path" id="profile_photo_path" type="file"
-                    class="mt-1 w-full text-sm text-gray-700 dark:text-gray-200">
-                @error('profile_photo_path')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
-                @if ($profile_photo_path)
-                    <div class="mt-3">
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Preview:</p>
-                        <img src="{{ $profile_photo_path->temporaryUrl() }}" alt="Preview Foto"
-                            class="h-24 w-24 object-cover rounded-full border border-gray-300 dark:border-gray-600">
-                    </div>
-                @else
-                    <div class="mt-3">
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Foto Saat Ini:</p>
-                        @if ($user->profile_photo_path)
-                            <img src="{{ Storage::url($user->profile_photo_path) }}" alt="Foto Profil Saat Ini"
-                                class="h-24 w-24 object-cover rounded-full border border-gray-300 dark:border-gray-600">
+            <div class="space-y-4">
+                <div>
+                    <label for="profile_photo_path" class="adm-label">Foto Profil</label>
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        @if ($profile_photo_path)
+                            <img src="{{ $profile_photo_path->temporaryUrl() }}" alt="Pratinjau foto"
+                                class="h-20 w-20 shrink-0 rounded-full border border-stone-200 object-cover shadow-sm dark:border-stone-700">
+                        @elseif ($user->profile_photo_path)
+                            <img src="{{ Storage::url($user->profile_photo_path) }}" alt="Foto profil saat ini"
+                                class="h-20 w-20 shrink-0 rounded-full border border-stone-200 object-cover shadow-sm dark:border-stone-700">
                         @else
-                            <div
-                                class="h-24 w-24 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400">
-                                <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
-                            </div>
+                            <span class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-400 dark:bg-white/5">
+                                <x-admin.icon name="user" class="h-8 w-8" />
+                            </span>
                         @endif
+                        <div class="min-w-0 flex-1">
+                            <input wire:model.live="profile_photo_path" id="profile_photo_path" type="file" accept="image/*"
+                                class="block w-full cursor-pointer rounded-xl border border-stone-300 bg-white text-sm text-stone-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-stone-100 file:px-4 file:py-2.5 file:text-[13px] file:font-semibold file:text-stone-700 hover:file:bg-stone-200 dark:border-stone-700 dark:bg-stone-950/40 dark:text-stone-300 dark:file:bg-white/10 dark:file:text-stone-200 dark:hover:file:bg-white/15">
+                            <p class="adm-help">Format gambar, maksimal 2 MB.</p>
+                            @error('profile_photo_path')
+                                <p class="adm-error">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
-                @endif
-            </div>
-            <!-- Bio -->
-            <div>
-                <label for="bio" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Bio</label>
-                <textarea wire:model.live="bio" id="bio" rows="3"
-                    class="mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 px-3 py-2 text-sm shadow-sm focus:ring focus:ring-blue-500"
-                    placeholder="Tulis deskripsi singkat pengguna..."></textarea>
-                @error('bio')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-            <!-- Social Media -->
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Social Media</label>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-1">
-                    <input wire:model.live="social_links.fb" type="url" placeholder="Facebook URL"
-                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 px-3 py-2 text-sm shadow-sm focus:ring focus:ring-blue-500">
-                    <input wire:model.live="social_links.ig" type="url" placeholder="Instagram URL"
-                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 px-3 py-2 text-sm shadow-sm focus:ring focus:ring-blue-500">
-                    <input wire:model.live="social_links.twitter" type="url" placeholder="Twitter URL"
-                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 px-3 py-2 text-sm shadow-sm focus:ring focus:ring-blue-500">
-                </div>
-            </div>
-            <div class="flex items-center justify-between">
-                <button type="submit"
-                    class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-                    wire:loading.attr="disabled">
-                    <span wire:loading.remove wire:target="submit">Perbarui</span>
-                    <span wire:loading wire:target="submit">Memproses...</span>
-                </button>
-                <a href="{{ route('admin.users.index') }}"
-                    class="text-sm font-medium text-gray-600 dark:text-gray-300 hover:underline">
-                    Batal
-                </a>
-            </div>
-            <div x-data="{ isUploading: false, progress: 0 }" x-on:livewire-upload-start="isUploading = true"
-                x-on:livewire-upload-finish="isUploading = false" x-on:livewire-upload-error="isUploading = false"
-                x-on:livewire-upload-progress="progress = $event.detail.progress">
-                <div x-show="isUploading" class="mt-4">
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Mengunggah foto...</p>
-                    <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
-                        <div class="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
-                            :style="`width: ${progress}%`"></div>
+
+                    <div x-data="{ isUploading: false, progress: 0 }" x-on:livewire-upload-start="isUploading = true"
+                        x-on:livewire-upload-finish="isUploading = false" x-on:livewire-upload-error="isUploading = false"
+                        x-on:livewire-upload-progress="progress = $event.detail.progress">
+                        <div x-show="isUploading" x-cloak class="mt-3">
+                            <p class="mb-1.5 text-xs text-stone-500 dark:text-stone-400">Mengunggah foto... <span x-text="progress + '%'"></span></p>
+                            <div class="h-2 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-white/10">
+                                <div class="h-full rounded-full bg-silet-red transition-all duration-300" :style="`width: ${progress}%`"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
+                <div>
+                    <label for="bio" class="adm-label">Bio</label>
+                    <textarea wire:model.live="bio" id="bio" rows="3"
+                        placeholder="Tulis deskripsi singkat pengguna..." class="adm-input"></textarea>
+                    @error('bio')
+                        <p class="adm-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <p class="adm-label">Social Media</p>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <input wire:model.live="social_links.fb" type="url" placeholder="Facebook URL"
+                            class="adm-input" aria-label="Facebook URL">
+                        <input wire:model.live="social_links.ig" type="url" placeholder="Instagram URL"
+                            class="adm-input" aria-label="Instagram URL">
+                        <input wire:model.live="social_links.twitter" type="url" placeholder="Twitter URL"
+                            class="adm-input" aria-label="Twitter URL">
+                    </div>
+                    @error('social_links.*')
+                        <p class="adm-error">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
-        </form>
-    </div>
+        </section>
+
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <a href="{{ route('admin.users.index') }}" class="adm-btn adm-btn-secondary">
+                <x-admin.icon name="arrow-left" class="h-4 w-4" /> Batal
+            </a>
+            <button type="submit" wire:loading.attr="disabled" wire:target="submit"
+                class="adm-btn adm-btn-primary sm:min-w-[180px] disabled:opacity-60">
+                <span wire:loading.remove wire:target="submit" class="inline-flex items-center gap-2">
+                    <x-admin.icon name="save" class="h-[18px] w-[18px]" /> Perbarui Pengguna
+                </span>
+                <span wire:loading wire:target="submit" class="inline-flex items-center gap-2">
+                    <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+                    Memproses...
+                </span>
+            </button>
+        </div>
+    </form>
 </div>

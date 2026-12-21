@@ -21,7 +21,7 @@ class ViewServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('layouts.navigation', function ($view) {
+        View::composer(['layouts.navigation', 'components.admin-layout', 'admin.comments.index'], function ($view) {
             $pendingComments = Comment::where('status', 'pending')->count();
             $view->with('pendingComments', $pendingComments);
         });
