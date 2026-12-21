@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Category;
-use App\Models\Prompt;
 use App\Models\Tag;
 use App\Rules\RequiredHtmlContent;
 use App\Services\FonnteService;
@@ -12,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class AdminArticleController extends Controller
@@ -70,8 +68,7 @@ class AdminArticleController extends Controller
     {
         $categories = Category::all();
         $tags = Tag::all();
-        $prompts = Prompt::all();
-        return view('admin.articles.create', compact('categories', 'tags', 'prompts'));
+        return view('admin.articles.create', compact('categories', 'tags'));
     }
 
     public function store(Request $request)
@@ -293,40 +290,6 @@ class AdminArticleController extends Controller
         $article->delete();
 
         return redirect()->route('admin.articles.index')->with('success', 'Berita berhasil dihapus!');
-    }
-
-    public function generateContent(Request $request)
-    {
-        $request->validate([
-            'prompt' => 'required|string|min:5',
-        ]);
-        $apiKey = env('GEMINI_API_KEY');
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-            'X-goog-api-key' => $apiKey,
-        ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent', [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                ['text' => $request->prompt]
-                            ]
-                        ]
-                    ]
-                ]);
-
-        if ($response->failed()) {
-            return response()->json([
-                'error' => 'Gagal request ke AI',
-                'details' => $response->body()
-            ], 500);
-        }
-
-        $result = $response->json();
-        $aiText = $result['candidates'][0]['content']['parts'][0]['text'] ?? '';
-
-        return response()->json([
-            'content' => $aiText
-        ]);
     }
 
     public function massDestroy(Request $request): RedirectResponse

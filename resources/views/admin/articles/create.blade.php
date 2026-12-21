@@ -1,7 +1,6 @@
 <x-admin-layout title="Tulis Berita" :hideBottomNav="true">
     @php
         $authUser = Auth::user();
-        $isAdmin = $authUser->hasAnyRole(['admin', 'super-admin']);
         $isEditorial = $authUser->hasAnyRole(['admin', 'editor', 'super-admin']);
     @endphp
 
@@ -60,49 +59,6 @@
                         <span id="word-count" class="text-[11px] font-medium text-stone-400">0 kata</span>
                     </div>
 
-                    @if ($isAdmin)
-                        <div class="mb-3 rounded-xl border border-stone-200/80 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-white/[0.03]">
-                            <div class="flex items-start gap-2.5">
-                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sumba-gold/10 text-sumba-gold dark:text-amber-400">
-                                    <x-admin.icon name="sparkles" class="h-4 w-4" />
-                                </span>
-                                <div class="min-w-0 flex-1">
-                                    <p class="text-[13px] font-semibold text-stone-800 dark:text-stone-100">Bantu tulis dengan AI</p>
-                                    <p class="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                                        Isi fakta &amp; kutipan di bawah, lalu pilih template untuk membuat draft konten.
-                                    </p>
-                                    <div class="mt-2.5 flex flex-wrap gap-2">
-                                        @forelse ($prompts as $prompt)
-                                            @php
-                                                $hexColor = ltrim($prompt->color ?: '#57534e', '#');
-                                                if (strlen($hexColor) === 3) {
-                                                    $hexColor = $hexColor[0] . $hexColor[0] . $hexColor[1] . $hexColor[1] . $hexColor[2] . $hexColor[2];
-                                                }
-                                                $luminance = 0;
-                                                if (strlen($hexColor) === 6 && ctype_xdigit($hexColor)) {
-                                                    $luminance = 0.299 * hexdec(substr($hexColor, 0, 2))
-                                                        + 0.587 * hexdec(substr($hexColor, 2, 2))
-                                                        + 0.114 * hexdec(substr($hexColor, 4, 2));
-                                                }
-                                                $promptTextColor = $luminance > 165 ? '#1c1917' : '#ffffff';
-                                            @endphp
-                                            <button type="button"
-                                                class="adm-btn adm-btn-sm shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                                                style="background-color: {{ $prompt->color ?: '#57534e' }}; color: {{ $promptTextColor }};"
-                                                data-prompt-name="{{ $prompt->name }}"
-                                                data-prompt-template="{{ $prompt->prompt_template }}"
-                                                title="{{ $prompt->description }}">
-                                                {{ $prompt->button_text }}
-                                            </button>
-                                        @empty
-                                            <span class="text-xs text-stone-400">Belum ada template prompt.</span>
-                                        @endforelse
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-
                     <div class="adm-editor">
                         <div id="editor"></div>
                     </div>
@@ -112,39 +68,6 @@
                     @enderror
                 </div>
 
-                {{-- Fakta / Kutipan (untuk AI) --}}
-                <div class="adm-card p-4 sm:p-5">
-                    <div class="mb-4">
-                        <h2 class="adm-section-title">Bahan Berita</h2>
-                        <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                            Data pendukung untuk template AI dan referensi redaksi.
-                        </p>
-                    </div>
-
-                    @if ($isAdmin)
-                        <div class="mb-4">
-                            <label for="facts" class="adm-label">Fakta / Kronologi</label>
-                            <textarea name="facts" id="facts" rows="4"
-                                placeholder="Masukkan kronologi, data, atau poin penting yang AI gunakan untuk menulis berita"
-                                class="adm-input">{{ old('facts') }}</textarea>
-                            <p class="adm-help">Isi informasi yang jelas dan lengkap. AI memakai data ini untuk menyusun konten.</p>
-                            @error('facts')
-                                <p class="adm-error">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    @endif
-
-                    <div>
-                        <label for="quotes" class="adm-label">Kutipan / Narasumber</label>
-                        <textarea name="quotes" id="quotes" rows="3"
-                            placeholder="Masukkan pernyataan narasumber atau kutipan yang relevan"
-                            class="adm-input">{{ old('quotes') }}</textarea>
-                        <p class="adm-help">Kutipan langsung dari narasumber atau pernyataan penting.</p>
-                        @error('quotes')
-                            <p class="adm-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
             </div>
 
             {{-- ===== Sidebar ===== --}}
@@ -476,113 +399,6 @@
                         }
                     });
                 }
-
-                // ==== AI generation ====
-                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-                const aiButtons = Array.from(document.querySelectorAll('[data-prompt-name]'));
-
-                function setButtonsLoading(activeButton, loading) {
-                    aiButtons.forEach(btn => {
-                        if (loading) {
-                            btn.dataset.originalText = btn.innerHTML;
-                            if (btn === activeButton) {
-                                btn.innerHTML = '<span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span> Membuat...';
-                            }
-                            btn.disabled = true;
-                            btn.classList.add('opacity-50', 'cursor-not-allowed');
-                        } else {
-                            if (btn.dataset.originalText) btn.innerHTML = btn.dataset.originalText;
-                            btn.disabled = false;
-                            btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                        }
-                    });
-                }
-
-                async function callAI(prompt, button) {
-                    setButtonsLoading(button, true);
-                    try {
-                        const res = await fetch("{{ route('admin.articles.generate-content') }}", {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken
-                            },
-                            body: JSON.stringify({ prompt })
-                        });
-
-                        const data = await res.json().catch(() => ({}));
-                        if (res.ok && typeof data.content === 'string') {
-                            try {
-                                let content = data.content.replace(/^```html\s*/i, '').replace(/```$/, '').trim();
-                                const delta = editorQuill.clipboard.convert(content);
-                                editorQuill.setContents(delta, 'silent');
-                                updateWordCount();
-                                editorQuill.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            } catch (err) {
-                                console.error('Gagal memuat konten AI:', err);
-                                alert('Gagal memuat konten AI.');
-                            }
-                        } else {
-                            alert('Gagal generate: ' + (data.error || data.message || 'Terjadi kesalahan.'));
-                        }
-                    } catch (e) {
-                        console.error(e);
-                        alert('Kesalahan server/jaringan.');
-                    } finally {
-                        setButtonsLoading(button, false);
-                    }
-                }
-
-                aiButtons.forEach(button => {
-                    button.addEventListener('click', function () {
-                        const promptTemplate = this.dataset.promptTemplate || '';
-                        const promptName = this.dataset.promptName;
-                        const title = (document.getElementById('title')?.value || '').trim();
-                        const categorySelect = document.querySelector('select[name="category_id"]');
-                        const category = categorySelect && categorySelect.selectedIndex >= 0
-                            ? categorySelect.options[categorySelect.selectedIndex].text
-                            : '';
-                        const location = (document.getElementById('location')?.value || '').trim();
-                        const facts = (document.getElementById('facts')?.value || '').trim();
-                        const quotes = (document.getElementById('quotes')?.value || '').trim();
-                        const content = contentTextarea.value.trim();
-
-                        if (promptName === 'rapikan_tambah_konten') {
-                            if (!content) {
-                                alert('Masukkan konten terlebih dahulu untuk dirapikan & ditambahkan!');
-                                editorQuill.focus();
-                                return;
-                            }
-                            callAI(promptTemplate.replace(/{konten}/g, content), this);
-                            return;
-                        }
-
-                        if (!title) {
-                            alert('Masukkan judul terlebih dahulu!');
-                            document.getElementById('title')?.focus();
-                            return;
-                        }
-                        if (!location) {
-                            alert('Masukkan Detail Lokasi terlebih dahulu!');
-                            document.getElementById('location')?.focus();
-                            return;
-                        }
-                        if (!facts) {
-                            alert('Masukkan Fakta / Kronologi terlebih dahulu!');
-                            document.getElementById('facts')?.focus();
-                            return;
-                        }
-
-                        const finalPrompt = promptTemplate
-                            .replace(/{title}/g, title)
-                            .replace(/{category}/g, category)
-                            .replace(/{location}/g, location || 'Tidak disebutkan')
-                            .replace(/{facts}/g, facts || 'Tidak ada fakta tambahan')
-                            .replace(/{quotes}/g, quotes || 'Tidak ada kutipan');
-                        callAI(finalPrompt, this);
-                    });
-                });
 
                 // ==== Scroll ke error pertama ====
                 const firstError = document.querySelector('.adm-error');

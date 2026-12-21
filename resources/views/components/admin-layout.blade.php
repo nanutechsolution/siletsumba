@@ -307,21 +307,12 @@
                     </a>
                 </div>
 
-                @role('admin|editor|super-admin')
-                    <a href="{{ route('admin.comments.index') }}"
-                        class="{{ $bottomBase }} {{ request()->routeIs('admin.comments.*') ? $bottomActive : $bottomIdle }}"
-                        @if (request()->routeIs('admin.comments.*')) aria-current="page" @endif>
-                        <span class="relative">
-                            <x-admin.icon name="chat" class="h-[22px] w-[22px]" />
-                            @if ($pendingNav > 0)
-                                <span class="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-silet-red px-1 text-[9px] font-bold text-white">
-                                    {{ $pendingNav > 99 ? '99+' : $pendingNav }}
-                                </span>
-                            @endif
-                        </span>
-                        <span>Komentar</span>
-                    </a>
-                @endrole
+                <a href="{{ route('admin.ai.dashboard') }}"
+                    class="{{ $bottomBase }} {{ request()->routeIs('admin.ai.*') ? $bottomActive : $bottomIdle }}"
+                    @if (request()->routeIs('admin.ai.*')) aria-current="page" @endif>
+                    <x-admin.icon name="sparkles" class="h-[22px] w-[22px]" />
+                    <span>AI</span>
+                </a>
 
                 <button type="button" @click="sidebarOpen = true"
                     class="{{ $bottomBase }} {{ $bottomIdle }}">

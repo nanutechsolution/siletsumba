@@ -22,6 +22,42 @@
         </div>
     </div>
 
+    @php
+        $aiActive = request()->routeIs('admin.ai.*');
+        $aiSubLinks = [
+            ['route' => 'admin.ai.dashboard', 'pattern' => 'admin.ai.dashboard', 'label' => 'Dashboard AI', 'icon' => 'grid'],
+            ['route' => 'admin.ai.writer.index', 'pattern' => 'admin.ai.writer.*', 'label' => 'AI Article Writer', 'icon' => 'edit'],
+            ['route' => 'admin.ai.editor.index', 'pattern' => 'admin.ai.editor.*', 'label' => 'AI Editor Assistant', 'icon' => 'sparkles'],
+            ['route' => 'admin.ai.fact-check.index', 'pattern' => 'admin.ai.fact-check.*', 'label' => 'AI Fact-Checking', 'icon' => 'shield'],
+            ['route' => 'admin.ai.seo.index', 'pattern' => 'admin.ai.seo.*', 'label' => 'AI SEO Assistant', 'icon' => 'search'],
+            ['route' => 'admin.ai.image.index', 'pattern' => 'admin.ai.image.*', 'label' => 'AI Image Studio', 'icon' => 'image'],
+            ['route' => 'admin.ai.history', 'pattern' => 'admin.ai.history', 'label' => 'Riwayat AI', 'icon' => 'clock'],
+            ['route' => 'admin.ai.settings.index', 'pattern' => 'admin.ai.settings.*', 'label' => 'Pengaturan AI', 'icon' => 'settings'],
+        ];
+    @endphp
+    <div x-data="{ aiOpen: {{ $aiActive ? 'true' : 'false' }} }">
+        <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-stone-500">AI Newsroom</p>
+        <button type="button" @click="aiOpen = !aiOpen"
+            class="adm-nav-link w-full {{ $aiActive ? 'adm-nav-link-active' : '' }}"
+            :aria-expanded="aiOpen" aria-expanded="{{ $aiActive ? 'true' : 'false' }}">
+            <span class="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md bg-silet-red/25 text-red-300">
+                <x-admin.icon name="sparkles" class="h-3.5 w-3.5" />
+            </span>
+            <span class="flex-1 truncate text-left">Menu AI Newsroom</span>
+            <x-admin.icon name="chevron-down" class="h-4 w-4 shrink-0 transition-transform" ::class="aiOpen ? 'rotate-180' : ''" />
+        </button>
+        <div x-show="aiOpen" class="mt-1 space-y-0.5" @if (!$aiActive) style="display: none" @endif>
+            @foreach ($aiSubLinks as $aiLink)
+                <a href="{{ route($aiLink['route']) }}"
+                    class="adm-nav-link !min-h-[38px] !py-1.5 !pl-9 text-[13px] {{ request()->routeIs($aiLink['pattern']) ? 'adm-nav-link-active' : '' }}"
+                    @if (request()->routeIs($aiLink['pattern'])) aria-current="page" @endif>
+                    <x-admin.icon :name="$aiLink['icon']" class="h-4 w-4 shrink-0" />
+                    <span class="truncate">{{ $aiLink['label'] }}</span>
+                </a>
+            @endforeach
+        </div>
+    </div>
+
     @role('admin|editor|super-admin')
         <div>
             <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-stone-500">Interaksi</p>
@@ -62,12 +98,6 @@
                     @if (request()->routeIs('admin.pages.*')) aria-current="page" @endif>
                     <x-admin.icon name="page" class="h-[18px] w-[18px] shrink-0" />
                     <span class="truncate">Halaman Statis</span>
-                </a>
-                <a href="{{ route('admin.prompts.index') }}"
-                    class="{{ $link(request()->routeIs('admin.prompts.*')) }}"
-                    @if (request()->routeIs('admin.prompts.*')) aria-current="page" @endif>
-                    <x-admin.icon name="sparkles" class="h-[18px] w-[18px] shrink-0" />
-                    <span class="truncate">Prompt AI</span>
                 </a>
                 <a href="{{ route('admin.ads.index') }}"
                     class="{{ $link(request()->routeIs('admin.ads.*')) }}"

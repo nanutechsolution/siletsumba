@@ -28,7 +28,9 @@ class RolePermissionSeeder extends Seeder
             'kelola_halaman' => 'Kelola Halaman',
             'kelola_prompt' => 'Kelola Prompt',
             'buat_konten' => 'Buat Konten',
-            'baca_artikel' => 'Baca Artikel'
+            'baca_artikel' => 'Baca Artikel',
+            'gunakan_ai_newsroom' => 'Gunakan AI Newsroom',
+            'kelola_pengaturan_ai' => 'Kelola Pengaturan AI'
         ];
 
         foreach ($permissions as $key => $label) {
@@ -49,13 +51,15 @@ class RolePermissionSeeder extends Seeder
             'kelola_komentar',
             'hapus_komentar',
             'kelola_prompt',
-            'baca_artikel'
+            'baca_artikel',
+            'gunakan_ai_newsroom'
         ]);
 
         $writer->givePermissionTo([
             'buat_artikel',
             'edit_artikel_sendiri',
-            'baca_artikel'
+            'baca_artikel',
+            'gunakan_ai_newsroom'
         ]);
 
         $guest->givePermissionTo([

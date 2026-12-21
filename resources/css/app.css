@@ -383,6 +383,22 @@ body.adm-body {
     }
 }
 
+/* Loading spinner untuk tombol aksi AI Newsroom */
+@keyframes adm-spin {
+    to { transform: rotate(360deg); }
+}
+
+.ai-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: adm-spin 0.7s linear infinite;
+}
+
 /* Bottom navigation safe area */
 .adm-bottom-nav {
     padding-bottom: env(safe-area-inset-bottom, 0px);

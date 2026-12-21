@@ -1,6 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\AdController;
+use App\Http\Controllers\Admin\AIEditorController;
+use App\Http\Controllers\Admin\AIFactCheckController;
+use App\Http\Controllers\Admin\AIImageController;
+use App\Http\Controllers\Admin\AINewsroomController;
+use App\Http\Controllers\Admin\AISeoController;
+use App\Http\Controllers\Admin\AISettingsController;
+use App\Http\Controllers\Admin\AIWriterController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PromptController;
@@ -116,9 +123,47 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
         // Fitur Spesifik Artikel
         Route::delete('berita/mass-delete', [AdminArticleController::class, 'massDestroy'])->name('articles.destroy.mass');
         Route::post('berita/{slug}/like', [ArticleController::class, 'like'])->name('articles.like');
-        Route::post('berita/generate-content', [AdminArticleController::class, 'generateContent'])->name('articles.generate-content');
         Route::put('articles/{article:slug}/unpublish', [AdminArticleController::class, 'unpublish'])->name('articles.unpublish');
         Route::get('/articles/preview/{slug}', [AdminArticleController::class, 'preview'])->name('articles.preview');
+
+        // ========================================================
+        // AI NEWSROOM — satu-satunya pusat fitur AI redaksi
+        // ========================================================
+        Route::prefix('ai-newsroom')->name('ai.')->group(function () {
+            Route::get('/', [AINewsroomController::class, 'dashboard'])->name('dashboard');
+
+            // AI Article Writer
+            Route::get('writer', [AIWriterController::class, 'index'])->name('writer.index');
+            Route::post('writer/generate', [AIWriterController::class, 'generate'])->name('writer.generate');
+            Route::post('writer/save-draft', [AIWriterController::class, 'saveDraft'])->name('writer.save-draft');
+
+            // AI Editor Assistant
+            Route::get('editor', [AIEditorController::class, 'index'])->name('editor.index');
+            Route::post('editor/generate', [AIEditorController::class, 'generate'])->name('editor.generate');
+            Route::post('editor/{generation}/apply', [AIEditorController::class, 'apply'])->name('editor.apply');
+
+            // AI Fact-Checking
+            Route::get('fact-check', [AIFactCheckController::class, 'index'])->name('fact-check.index');
+            Route::post('fact-check', [AIFactCheckController::class, 'generate'])->name('fact-check.generate');
+
+            // AI SEO Assistant
+            Route::get('seo', [AISeoController::class, 'index'])->name('seo.index');
+            Route::post('seo', [AISeoController::class, 'generate'])->name('seo.generate');
+            Route::post('seo/{generation}/apply', [AISeoController::class, 'apply'])->name('seo.apply');
+
+            // AI Image Studio
+            Route::get('image', [AIImageController::class, 'index'])->name('image.index');
+            Route::post('image', [AIImageController::class, 'generate'])->name('image.generate');
+            Route::post('image/{generation}/attach', [AIImageController::class, 'attach'])->name('image.attach');
+
+            // Riwayat AI
+            Route::get('history', [AINewsroomController::class, 'history'])->name('history');
+
+            // Pengaturan AI (satu-satunya halaman konfigurasi API AI)
+            Route::get('settings', [AISettingsController::class, 'index'])->name('settings.index');
+            Route::post('settings', [AISettingsController::class, 'update'])->name('settings.update');
+            Route::post('settings/test', [AISettingsController::class, 'test'])->name('settings.test');
+        });
     });
 
     // ========================================================
