@@ -47,7 +47,7 @@
             <label for="komentar-isi" class="mb-1 block text-sm font-medium">Komentar</label>
             <textarea name="body" id="komentar-isi" rows="4" required
                 class="w-full rounded-lg border-stone-300 bg-white text-base focus:border-silet-red focus:ring-silet-red dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100">{{ old('body') }}</textarea>
-            <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">Komentar ditinjau dulu sebelum tampil. Komentar berisi tautan dianggap spam.</p>
+            <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">Komentar ditinjau dulu sebelum tampil. Komentar berisi tautan atau kata promosi dianggap spam dan tidak disimpan.</p>
             @error('body')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
         </div>
 
