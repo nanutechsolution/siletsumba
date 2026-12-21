@@ -7,6 +7,32 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Pemulihan Password Admin (Darurat / Live)
+
+Jika admin lupa password dan email reset belum bisa dikirim, jalankan command berikut di terminal server:
+
+```bash
+# Buat password acak yang kuat (ditampilkan sekali di terminal)
+php artisan admin:reset-password admin@portal.com --generate
+
+# Masukkan password baru sendiri secara tersembunyi (interaktif)
+php artisan admin:reset-password admin@portal.com
+
+# Kirim tautan reset password lewat email (butuh konfigurasi MAIL_* yang benar)
+php artisan admin:reset-password admin@portal.com --send-link
+```
+
+Yang dilakukan command ini:
+
+- Hanya mereset akun dengan role `admin` / `super-admin` (role Spatie menjadi acuan utama, kolom `users.role` sebagai fallback); gunakan `--force` untuk mengizinkan akun role lain.
+- Meminta password 12–72 karakter dengan kombinasi huruf besar, huruf kecil, angka, dan simbol.
+- Otomatis me-logout semua sesi aktif akun target (bila `SESSION_DRIVER=database`) serta membatalkan tautan reset password yang masih berlaku.
+- Audit log hanya mencatat metadata aman (tanpa password, hash, atau token) di `storage/logs/laravel.log`.
+
+Untuk mengaktifkan fitur "Lupa Password" lewat email di server live, lengkapi konfigurasi SMTP di `.env`
+(`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`)
+lalu jalankan `php artisan config:clear`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
