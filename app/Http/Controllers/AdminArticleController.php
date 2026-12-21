@@ -47,21 +47,70 @@ class AdminArticleController extends Controller
             ->get();
         return view('articles.show', compact('article', 'popular', 'latest','related'));
     }
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
         $isAdminOrEditor = $user->hasRole(roles: ['admin', 'editor', 'super-admin']);
-        // Jika peran pengguna adalah 'admin', tampilkan semua berita
-        if ($isAdminOrEditor) {
-            $articles = Article::with('category')->latest()->paginate(15);
-        } else {
-            // Jika peran adalah 'writer', tampilkan hanya berita yang ditulis oleh pengguna tersebut
-            $articles = Article::with('category')
-                ->where('user_id', Auth::id())
-                ->latest()
-                ->paginate(15);
+
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:draft,published,scheduled'],
+            'category' => ['nullable', 'integer'],
+            'sort' => ['nullable', 'in:latest,oldest,views,title'],
+            'breaking' => ['nullable', 'boolean'],
+        ]);
+
+        // Semua peran memakai sumber data yang sama; writer dibatasi ke artikel miliknya.
+        $baseQuery = Article::query();
+        if (! $isAdminOrEditor) {
+            $baseQuery->where('user_id', $user->id);
         }
-        return view('admin.articles.index', compact('articles'));
+
+        $stats = [
+            'total' => (clone $baseQuery)->count(),
+            'published' => (clone $baseQuery)->where('status', 'published')->count(),
+            'draft' => (clone $baseQuery)->where('status', 'draft')->count(),
+            'scheduled' => (clone $baseQuery)->where('status', 'scheduled')->count(),
+            'breaking' => (clone $baseQuery)->where('is_breaking', true)->count(),
+            'views' => (int) (clone $baseQuery)->sum('views'),
+        ];
+
+        $query = (clone $baseQuery)->with(['category', 'user', 'media']);
+
+        if (! empty($filters['q'])) {
+            $term = trim($filters['q']);
+            $query->where(function ($builder) use ($term) {
+                $like = '%' . $term . '%';
+                $builder->where('title', 'like', $like)
+                    ->orWhere('slug', 'like', $like)
+                    ->orWhere('excerpt', 'like', $like)
+                    ->orWhere('location_short', 'like', $like);
+            });
+        }
+
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['category'])) {
+            $query->where('category_id', $filters['category']);
+        }
+
+        if (! empty($filters['breaking'])) {
+            $query->where('is_breaking', true);
+        }
+
+        match ($filters['sort'] ?? 'latest') {
+            'oldest' => $query->oldest(),
+            'views' => $query->orderByDesc('views')->latest(),
+            'title' => $query->orderBy('title'),
+            default => $query->latest(),
+        };
+
+        $articles = $query->paginate(15)->withQueryString();
+        $categories = Category::orderBy('name')->get(['id', 'name']);
+
+        return view('admin.articles.index', compact('articles', 'categories', 'stats', 'filters'));
     }
 
     public function create()
