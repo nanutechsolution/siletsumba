@@ -10,11 +10,30 @@ use Illuminate\View\View;
 class SettingController extends Controller
 {
     /**
+     * Key pengaturan yang boleh diubah dari halaman pengaturan.
+     */
+    private const ALLOWED_KEYS = [
+        'site_name',
+        'site_description',
+        'contact_email',
+        'contact_phone',
+        'contact_address',
+        'social_facebook_url',
+        'social_twitter_url',
+        'social_instagram_url',
+    ];
+
+    private const LOGO_MIMES = 'png,jpg,jpeg,webp';
+
+    private const LOGO_MIMETYPES = 'image/png,image/jpeg,image/webp';
+
+    /**
      * Display a listing of the resource.
      */
     public function index(): View
     {
         $settings = Setting::all()->keyBy('key');
+
         return view('admin.settings.index', compact('settings'));
     }
 
@@ -23,14 +42,44 @@ class SettingController extends Controller
      */
     public function update(Request $request)
     {
+        $hasLogo = $request->hasFile('site_logo_url');
 
-        $data = $request->except(['_token', '_method']);
-        foreach ($data as $key => $value) {
-            Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+        $rules = [
+            'site_name' => ['nullable', 'string', 'max:150'],
+            'site_description' => ['nullable', 'string', 'max:500'],
+            'contact_email' => ['nullable', 'email', 'max:255'],
+            'contact_phone' => ['nullable', 'string', 'max:50'],
+            'contact_address' => ['nullable', 'string', 'max:500'],
+            'social_facebook_url' => ['nullable', 'url', 'max:255'],
+            'social_twitter_url' => ['nullable', 'url', 'max:255'],
+            'social_instagram_url' => ['nullable', 'url', 'max:255'],
+        ];
+
+        if ($hasLogo) {
+            $rules['site_logo_url'] = [
+                'required',
+                'file',
+                'image',
+                'mimes:' . self::LOGO_MIMES,
+                'mimetypes:' . self::LOGO_MIMETYPES,
+                'extensions:' . self::LOGO_MIMES,
+                'max:2048',
+                new \App\Rules\SafeRasterImage(),
+            ];
         }
-        // File fields
-        if ($request->hasFile('site_logo_url')) {
-            $setting = Setting::firstOrCreate(['key' => 'site_logo_url']);
+
+        $validated = $request->validate($rules);
+
+        // Hanya simpan key yang masuk whitelist.
+        foreach (self::ALLOWED_KEYS as $key) {
+            if (array_key_exists($key, $validated)) {
+                Setting::updateOrCreate(['key' => $key], ['value' => $validated[$key]]);
+            }
+        }
+
+        // File logo
+        if ($hasLogo) {
+            $setting = Setting::firstOrCreate(['key' => 'site_logo_url'], ['value' => '']);
             $setting->clearMediaCollection('site_logo_url');
             $setting->addMediaFromRequest('site_logo_url')->toMediaCollection('site_logo_url');
         }

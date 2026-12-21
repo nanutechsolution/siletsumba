@@ -1,31 +1,39 @@
 @php
+    $isArticlePage = request()->routeIs('articles.show') && isset($article) && $article instanceof \App\Models\Article;
+    $siteName = $settings['site_name']?->value ?? 'Silet Sumba';
+    $siteLogoUrl = $siteLogoUrl ?? asset('images/logo-fallback.png');
+    $defaultOgImage = asset('images/og-default.png');
+
     // Default untuk home atau halaman yang tidak spesifik
-    $metaTitle = 'Silet Sumba - Berita Terbaru Sumba';
+    $metaTitle = $siteName . ' - Berita Terbaru Sumba';
     $metaDescription =
         'Portal berita terbaru dan terpercaya dari Sumba. Update politik, ekonomi, budaya, dan peristiwa penting hari ini.';
 
-    if (request()->routeIs('articles.show') && isset($article)) {
-        $metaTitle = Str::limit($article->title, 60) . ' - Silet Sumba';
+    if ($isArticlePage) {
+        $metaTitle = Str::limit($article->title, 60) . ' - ' . $siteName;
         $metaDescription = $article->excerpt ?? Str::words(strip_tags($article->content), 25, '...');
     } elseif (request()->routeIs('articles.category') && isset($category)) {
-        $metaTitle = $category->name . ' - Silet Sumba';
+        $metaTitle = $category->name . ' - ' . $siteName;
         $metaDescription = $category->description ?? 'Berita terbaru kategori ' . $category->name . ' di Sumba.';
     } elseif (request()->routeIs('tags.show') && isset($tag)) {
-        $metaTitle = 'Tag: ' . $tag->name . ' - Silet Sumba';
+        $metaTitle = 'Tag: ' . $tag->name . ' - ' . $siteName;
         $metaDescription = 'Berita terbaru dengan tag ' . $tag->name . ' di Silet Sumba.';
     } elseif (request()->routeIs('page.show') && isset($page)) {
-        $metaTitle = Str::limit($page->title, 60) . ' - Silet Sumba';
+        $metaTitle = Str::limit($page->title, 60) . ' - ' . $siteName;
         $metaDescription = $page->excerpt ?? Str::words(strip_tags($page->content), 25, '...');
     }
-    $metaImage =
-        isset($article) && $article->hasMedia('images') && $article->getFirstMedia('images')
-            ? $article->getFirstMediaUrl('images', 'thumb') // conversion 'thumb'
-            : $settings['site_logo_url']?->getFirstMediaUrl('site_logo_url', 'thumb') ?? asset('default-logo.png');
+
+    $articleImage = $isArticlePage && $article->hasMedia('images') && $article->getFirstMedia('images')
+        ? $article->getFirstMediaUrl('images', 'thumb')
+        : null;
+    $metaImage = $articleImage ?: $defaultOgImage;
 
     $metaUrl = url()->current();
     $publishedTime =
-        isset($article) && $article->created_at ? $article->created_at->toIso8601String() : now()->toIso8601String();
-    $modifiedTime = isset($article) && $article->updated_at ? $article->updated_at->toIso8601String() : $publishedTime;
+        $isArticlePage && $article->created_at ? $article->created_at->toIso8601String() : now()->toIso8601String();
+    $modifiedTime =
+        $isArticlePage && $article->updated_at ? $article->updated_at->toIso8601String() : $publishedTime;
+    $ogType = $isArticlePage ? 'article' : 'website';
 @endphp
 
 
@@ -36,24 +44,22 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 
 <!-- Open Graph / Facebook -->
-<meta property="og:type" content="article">
+<meta property="og:type" content="{{ $ogType }}">
 <meta property="og:title" content="{{ $metaTitle }}">
 <meta property="og:description" content="{{ $metaDescription }}">
-<meta property="og:image" content="{{ $metaImage }}?v={{ now()->timestamp }}">
+<meta property="og:image" content="{{ $metaImage }}">
 <meta property="og:url" content="{{ $metaUrl }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:site_name" content="Silet Sumba">
+<meta property="og:site_name" content="{{ $siteName }}">
+@if ($isArticlePage)
 <meta property="article:published_time" content="{{ $publishedTime }}">
 <meta property="article:modified_time" content="{{ $modifiedTime }}">
 <meta property="article:author" content="{{ $article->user->name ?? 'Redaksi' }}">
-
-
-@isset($article)
     @foreach ($article->tags as $tag)
         <meta property="article:tag" content="{{ $tag->name }}">
     @endforeach
-@endisset
+@endif
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
@@ -63,7 +69,7 @@
 <meta name="twitter:site" content="@siletsumba">
 <meta name="twitter:creator" content="@siletsumba">
 @php
-    $articleJson = isset($article)
+    $articleJson = $isArticlePage
         ? [
             '@context' => 'https://schema.org',
             '@type' => 'Article',
@@ -71,12 +77,9 @@
                 '@type' => 'WebPage',
                 '@id' => url()->current(),
             ],
-            'headline' => $article->title ?? 'Silet Sumba',
+            'headline' => $article->title ?? $siteName,
             'image' => [
-                isset($article) && $article->hasMedia('images') && $article->getFirstMedia('images')
-                    ? $article->getFirstMediaUrl('images', 'thumb')
-                    : $settings['site_logo_url']?->getFirstMediaUrl('site_logo_url', 'thumb') ??
-                        asset('default-logo.png'),
+                $articleImage ?: $defaultOgImage,
             ],
             'datePublished' =>
                 $article->scheduled_at ?? $article->created_at
@@ -92,15 +95,14 @@
                 'url' => $article->user ? url('/penulis/' . $article->user->id) : url('/redaksi'),
                 'image' => $article->user?->hasMedia('profile_photos')
                     ? $article->user->getFirstMediaUrl('profile_photos', 'small')
-                    : $settings['site_logo_url']?->getFirstMediaUrl('site_logo_url', 'thumb') ??
-                        asset('default-logo.png'),
+                    : $siteLogoUrl,
             ],
             'publisher' => [
                 '@type' => 'Organization',
-                'name' => 'Silet Sumba',
+                'name' => $siteName,
                 'logo' => [
                     '@type' => 'ImageObject',
-                    'url' => url(Storage::url($settings['site_logo_url']->value)),
+                    'url' => $siteLogoUrl,
                 ],
             ],
             'description' => $article->excerpt ?? Str::limit(strip_tags($article->content ?? ''), 160),

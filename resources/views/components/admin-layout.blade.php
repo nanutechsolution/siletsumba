@@ -4,16 +4,9 @@
 ])
 
 @php
-    $siteName = $settings['site_name']->value ?? 'Silet Sumba';
-    $siteTagline = $settings['site_description']->value ?? 'Berita & Inspirasi dari Sumba';
-    $logoUrl = '';
-    if (isset($settings['site_logo_url'])) {
-        try {
-            $logoUrl = $settings['site_logo_url']->getFirstMediaUrl('site_logo_url');
-        } catch (\Throwable $e) {
-            $logoUrl = '';
-        }
-    }
+    $siteName = $settings['site_name']?->value ?? 'Silet Sumba';
+    $siteTagline = $settings['site_description']?->value ?? 'Berita & Inspirasi dari Sumba';
+    $logoUrl = $siteLogoUrl ?? asset('images/logo-fallback.png');
     $authUser = Auth::user();
     $initials = collect(preg_split('/\s+/', trim((string) ($authUser->name ?? 'A'))))
         ->filter()

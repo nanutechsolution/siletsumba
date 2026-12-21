@@ -69,18 +69,15 @@
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 md:py-5">
         <a href="{{ url('/') }}" class="flex min-w-0 items-center gap-3">
             @php
-            $logoSetting = $settings['site_logo_url'] ?? null;
-            $logoUrl = $logoSetting?->getFirstMediaUrl('site_logo_url', 'thumb');
+            $logoUrl = $siteLogoUrl ?? asset('images/logo-fallback.png');
             @endphp
-            @if ($logoUrl)
-            <img src="{{ $logoUrl }}" alt="Logo {{ $settings['site_name']->value ?? 'Silet Sumba' }}" class="h-10 w-10 flex-shrink-0 rounded object-cover md:h-14 md:w-14">
-            @endif
+            <img src="{{ $logoUrl }}" alt="Logo {{ $settings['site_name']?->value ?? 'Silet Sumba' }}" class="h-10 w-10 flex-shrink-0 rounded object-cover md:h-14 md:w-14">
             <div class="min-w-0">
                 <p class="truncate font-serif text-2xl font-bold leading-none tracking-tight text-silet-red md:text-4xl">
-                    {{ $settings['site_name']->value ?? 'Silet Sumba' }}
+                    {{ $settings['site_name']?->value ?? 'Silet Sumba' }}
                 </p>
                 <p class="mt-1 truncate text-[11px] uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 md:text-xs">
-                    {{ $settings['site_description']->value ?? 'Berita & inspirasi dari Sumba' }}
+                    {{ $settings['site_description']?->value ?? 'Berita & inspirasi dari Sumba' }}
                 </p>
             </div>
         </a>
@@ -137,14 +134,14 @@
     <div class="mx-auto flex max-w-7xl items-center px-4">
 
         {{-- Nama media: tampil saat header utama sudah tergulung --}}
-        <a href="{{ url('/') }}" aria-label="Ke beranda {{ $settings['site_name']->value ?? 'Silet Sumba' }}"
+        <a href="{{ url('/') }}" aria-label="Ke beranda {{ $settings['site_name']?->value ?? 'Silet Sumba' }}"
             class="flex flex-shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap transition-all duration-300"
             :class="scrolled ? 'mr-3 max-w-[11rem] opacity-100' : 'mr-0 max-w-0 opacity-0'"
             :tabindex="scrolled ? 0 : -1" :aria-hidden="scrolled ? 'false' : 'true'">
             @if ($logoUrl)
             <img src="{{ $logoUrl }}" alt="" class="h-7 w-7 flex-shrink-0 rounded object-cover">
             @endif
-            <span class="font-serif text-lg font-bold leading-none tracking-tight text-silet-red">{{ $settings['site_name']->value ?? 'Silet Sumba' }}</span>
+            <span class="font-serif text-lg font-bold leading-none tracking-tight text-silet-red">{{ $settings['site_name']?->value ?? 'Silet Sumba' }}</span>
         </a>
 
         <div class="scrollbar-hide -mx-1 flex min-w-0 flex-1 gap-1 overflow-x-auto whitespace-nowrap text-sm font-medium">

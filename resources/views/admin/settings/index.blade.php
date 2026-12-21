@@ -1,14 +1,6 @@
 @php
     $settingValue = fn (string $key) => optional($settings[$key] ?? null)->value ?? '';
-    $logoSetting = $settings['site_logo_url'] ?? null;
-    $logoUrl = '';
-    if ($logoSetting) {
-        try {
-            $logoUrl = $logoSetting->getFirstMediaUrl('site_logo_url') ?? '';
-        } catch (\Throwable $e) {
-            $logoUrl = '';
-        }
-    }
+    $logoUrl = $siteLogoUrl ?? asset('images/logo-fallback.png');
 @endphp
 
 <x-admin-layout title="Pengaturan">
@@ -81,7 +73,7 @@
                                 </template>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <input type="file" name="site_logo_url" id="site_logo_url" accept="image/*"
+                                <input type="file" name="site_logo_url" id="site_logo_url" accept="image/png,image/jpeg,image/webp"
                                     class="block w-full cursor-pointer rounded-xl border border-stone-300 bg-white text-sm text-stone-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-stone-100 file:px-4 file:py-2.5 file:text-[13px] file:font-semibold file:text-stone-700 hover:file:bg-stone-200 dark:border-stone-700 dark:bg-stone-950/40 dark:text-stone-300 dark:file:bg-white/10 dark:file:text-stone-200 dark:hover:file:bg-white/15"
                                     x-ref="logoInput"
                                     @change="
@@ -94,7 +86,7 @@
                                             photoPreview = {{ \Illuminate\Support\Js::from($logoUrl) }};
                                         }
                                     ">
-                                <p class="adm-help">Format gambar, disarankan PNG transparan atau SVG. Pratinjau muncul di samping.</p>
+                                <p class="adm-help">Format PNG, JPG, atau WebP, maksimal 2 MB (SVG tidak diizinkan). Pratinjau muncul di samping.</p>
                                 @error('site_logo_url')
                                     <p class="adm-error">{{ $message }}</p>
                                 @enderror

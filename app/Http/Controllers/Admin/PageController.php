@@ -29,10 +29,15 @@ class PageController extends Controller
             'show_in_footer' => 'required|boolean'
         ]);
 
+        $content = app(\App\Services\HtmlSanitizer::class)->sanitize((string) $request->input('content'));
+        if (trim(strip_tags($content)) === '') {
+            return back()->withInput()->withErrors(['content' => 'Konten halaman tidak boleh kosong.']);
+        }
+
         Page::create([
             'title'   => $request->title,
             'slug'    => Str::slug($request->title),
-            'content' => $request->content,
+            'content' => $content,
             'status'  => $request->status,
             'show_in_footer' => $request->show_in_footer
         ]);
@@ -54,10 +59,15 @@ class PageController extends Controller
             'show_in_footer' => 'required|boolean'
         ]);
 
+        $content = app(\App\Services\HtmlSanitizer::class)->sanitize((string) $request->input('content'));
+        if (trim(strip_tags($content)) === '') {
+            return back()->withInput()->withErrors(['content' => 'Konten halaman tidak boleh kosong.']);
+        }
+
         $page->update([
             'title'   => $request->title,
             'slug'    => Str::slug($request->title),
-            'content' => $request->content,
+            'content' => $content,
             'status'  => $request->status,
             'show_in_footer'  => $request->show_in_footer,
         ]);

@@ -23,8 +23,44 @@ class SettingServiceProvider extends ServiceProvider
     {
         // View Composer untuk layout utama
         View::composer('*', function ($view) {
-            $settings = Setting::all()->keyBy('key');
-            $view->with('settings', $settings);
+            try {
+                $settings = Setting::all()->keyBy('key');
+            } catch (\Throwable $e) {
+                $settings = collect();
+            }
+            $logoSetting = $settings->get('site_logo_url');
+
+            $logoFromMedia = null;
+            $faviconFromMedia = null;
+
+            if ($logoSetting) {
+                try {
+                    $logoFromMedia = $logoSetting->getFirstMediaUrl('site_logo_url') ?: null;
+                    $faviconFromMedia = $logoSetting->getFirstMediaUrl('site_logo_url', 'thumb') ?: $logoFromMedia;
+                } catch (\Throwable $e) {
+                    $logoFromMedia = null;
+                    $faviconFromMedia = null;
+                }
+            }
+
+            // Kompatibilitas data lama: nilai berupa path relatif di public/.
+            $legacyLogo = null;
+            if (! $logoFromMedia && $logoSetting && filled($logoSetting->value)) {
+                $path = ltrim((string) $logoSetting->value, '/');
+                if ($path !== '' && is_file(public_path($path))) {
+                    $legacyLogo = asset($path);
+                }
+            }
+
+            // Fallback yang benar-benar tersedia di public/.
+            $siteLogoUrl = $logoFromMedia ?: ($legacyLogo ?: asset('images/logo-fallback.png'));
+            $siteFaviconUrl = $faviconFromMedia ?: ($legacyLogo ?: asset('favicon.ico'));
+
+            $view->with([
+                'settings' => $settings,
+                'siteLogoUrl' => $siteLogoUrl,
+                'siteFaviconUrl' => $siteFaviconUrl,
+            ]);
         });
     }
 }

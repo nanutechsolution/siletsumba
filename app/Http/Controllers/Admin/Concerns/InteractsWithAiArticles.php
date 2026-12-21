@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin\Concerns;
 use App\Models\AiGeneration;
 use App\Models\Article;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 
 trait InteractsWithAiArticles
 {
@@ -64,20 +63,6 @@ trait InteractsWithAiArticles
 
     protected function uniqueArticleSlug(string $title, ?int $ignoreId = null): string
     {
-        $base = Str::slug($title) ?: 'berita';
-        $slug = $base;
-        $counter = 1;
-
-        while (
-            Article::withTrashed()
-                ->where('slug', $slug)
-                ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))
-                ->exists()
-        ) {
-            $slug = $base . '-' . $counter;
-            $counter++;
-        }
-
-        return $slug;
+        return Article::uniqueSlug($title, $ignoreId);
     }
 }

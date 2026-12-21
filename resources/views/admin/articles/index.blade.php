@@ -3,7 +3,7 @@
         $authUser = Auth::user();
         $canManage = $authUser->hasAnyRole(['admin', 'editor', 'super-admin']);
         $canMassDelete = $authUser->hasAnyRole(['admin', 'editor', 'super-admin']);
-        $canUnpublish = $authUser->hasAnyRole(['admin', 'editor']);
+        $canUnpublish = $authUser->hasAnyRole(['admin', 'editor', 'super-admin']);
 
         $statusFilter = $filters['status'] ?? null;
         $categoryFilter = $filters['category'] ?? null;

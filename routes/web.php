@@ -23,55 +23,24 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\UserController;
-use App\Models\Article;
-use App\Models\Page;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
-use Spatie\Sitemap\Sitemap;
-use Spatie\Sitemap\Tags\Url;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/berita/{slug}', [ArticleController::class, 'show'])->name('articles.show');
-Route::get('/tag/{slug}', [ArticleController::class, 'show'])->name('tags.show');
 Route::get('/search', [ArticleController::class, 'search'])->name('articles.search');
 Route::get('/kategori/{slug}', [HomeController::class, 'getArticlesByCategory'])
     ->name('articles.category');
 Route::post('comments', [CommentController::class, 'store'])->name('comments.store');
 Route::get('/tags/{slug}', [HomeController::class, 'getByTag'])->name('tags.show');
+Route::get('/tag/{slug}', function (string $slug) {
+    return redirect()->to('/tags/' . rawurlencode($slug), 301);
+})->name('tags.legacy');
 Route::get('/page/{slug}', [PageController::class, 'show'])->name('page.show');
 Route::get('/artikel/{slug}/next', [ArticleController::class, 'nextPart'])->name('articles.next_part');
 
-Route::get('/sitemap.xml', function () {
-    return Cache::remember('sitemap', now()->addHours(6), function () {
-        $sitemap = Sitemap::create();
-        // Homepage
-        $sitemap->add(Url::create('/')
-            ->setPriority(1.0)
-            ->setChangeFrequency('daily'));
-
-        // Artikel (ambil dari database)
-        Article::where('is_published', true)->get()->each(function ($article) use ($sitemap) {
-            $sitemap->add(
-                Url::create("/berita/{$article->slug}")
-                    ->setLastModificationDate($article->updated_at)
-                    ->setPriority(0.8)
-                    ->setChangeFrequency('daily')
-            );
-        });
-        // Halaman statis (opsional)
-        Page::all()->each(function ($page) use ($sitemap) {
-            $sitemap->add(
-                Url::create("/page/{$page->slug}")
-                    ->setLastModificationDate($page->updated_at)
-                    ->setPriority(0.6)
-                    ->setChangeFrequency('monthly')
-            );
-        });
-
-        return $sitemap->toResponse(request());
-    });
-});
+Route::get('/sitemap.xml', SitemapController::class);
 
 // Route::middleware(['auth', 'role:admin|editor|writer|super-admin'])->prefix('admin')->name('admin.')->group(function () {
 //     Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
@@ -116,8 +85,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
         Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
 
         // Manajemen Artikel & Kategori & Tag
-        Route::resource('articles', AdminArticleController::class);
-        Route::resource('categories', AdminCategoryController::class);
+        Route::resource('articles', AdminArticleController::class)->except(['show']);
+        Route::resource('categories', AdminCategoryController::class)->except(['show']);
         Route::resource('tags', TagController::class);
 
         // Fitur Spesifik Artikel

@@ -188,7 +188,9 @@ class ArticleController extends Controller
 
     public function like(string $slug): RedirectResponse
     {
-        $article = Article::where('slug', $slug)->firstOrFail();
+        $article = Article::where('slug', $slug)
+            ->where('status', 'published')
+            ->firstOrFail();
 
         // Logika untuk mencatat like
         $article->increment('likes');
@@ -199,7 +201,9 @@ class ArticleController extends Controller
 
     public function nextPart($slug)
     {
-        $article = Article::where('slug', $slug)->firstOrFail();
+        $article = Article::where('slug', $slug)
+            ->where('status', 'published')
+            ->firstOrFail();
 
         // Misal kita simpan posisi terakhir yang dibaca lewat query param
         $offset = request()->get('offset', 5);

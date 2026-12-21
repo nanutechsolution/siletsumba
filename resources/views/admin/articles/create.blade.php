@@ -124,6 +124,7 @@
                         </div>
                     @endif
 
+                    @if ($isEditorial)
                     <label class="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3 transition hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700">
                         <input type="checkbox" name="is_breaking" value="1" class="adm-check mt-0.5"
                             {{ old('is_breaking') ? 'checked' : '' }}>
@@ -135,6 +136,7 @@
                     @error('is_breaking')
                         <p class="adm-error">{{ $message }}</p>
                     @enderror
+                    @endif
                 </div>
 
                 {{-- Kategori & Tag --}}

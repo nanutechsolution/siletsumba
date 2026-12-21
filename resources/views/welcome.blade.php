@@ -6,9 +6,9 @@
 
     {{-- Favicon --}}
     @php
-    $faviconUrl = $settings['site_logo_url']?->getFirstMediaUrl('site_logo_url', 'thumb') ?? asset('default-favicon.png');
+    $faviconUrl = $siteFaviconUrl ?? asset('favicon.ico');
     @endphp
-    <link rel="icon" href="{{ $faviconUrl }}" type="image/png">
+    <link rel="icon" href="{{ $faviconUrl }}">
 
     {{-- Meta --}}
     @include('partials._meta')

@@ -24,4 +24,17 @@ class Category extends Model
     {
         return 'slug';
     }
+
+    protected static function booted(): void
+    {
+        // Lapisan pengaman terakhir di level model: kategori yang masih memiliki
+        // artikel (termasuk soft delete) tidak boleh dihapus.
+        static::deleting(function (Category $category) {
+            if ($category->articles()->withTrashed()->exists()) {
+                return false;
+            }
+
+            return true;
+        });
+    }
 }

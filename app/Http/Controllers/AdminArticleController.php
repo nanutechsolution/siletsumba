@@ -6,31 +6,32 @@ use App\Models\Article;
 use App\Models\Category;
 use App\Models\Tag;
 use App\Rules\RequiredHtmlContent;
+use App\Rules\SafeRasterImage;
 use App\Services\FonnteService;
+use App\Services\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class AdminArticleController extends Controller
 {
+    private const IMAGE_MIMES = 'jpeg,png,jpg,gif,webp';
+
+    private const IMAGE_MIMETYPES = 'image/jpeg,image/png,image/gif,image/webp';
+
     public function preview($slug)
     {
         $article = Article::where('slug', $slug)->firstOrFail();
 
-        // Cek status, hanya boleh preview draft/scheduled
-        if (!in_array($article->status, ['draft', 'scheduled'])) {
+        Gate::authorize('preview', $article);
+
+        // Artikel yang sudah terbit diakses lewat halaman publik.
+        if ($article->status === 'published') {
             abort(403, 'Artikel ini sudah dipublikasikan.');
         }
 
-        // Cek role: penulis artikel, admin, atau editor
-        if (
-            auth()->id() !== $article->user_id &&
-            !auth()->user()->hasRole(['admin', 'editor', 'super-admin'])
-        ) {
-            abort(403, 'Anda tidak punya akses untuk preview artikel ini.');
-        }
         $popular = Article::where('status', 'published')
             ->orderBy('views', 'desc')
             ->take(5)
@@ -45,12 +46,16 @@ class AdminArticleController extends Controller
             ->latest()
             ->take(1)
             ->get();
-        return view('articles.show', compact('article', 'popular', 'latest','related'));
+
+        return view('articles.show', compact('article', 'popular', 'latest', 'related'));
     }
+
     public function index(Request $request)
     {
+        Gate::authorize('viewAny', Article::class);
+
         $user = auth()->user();
-        $isAdminOrEditor = $user->hasRole(roles: ['admin', 'editor', 'super-admin']);
+        $isAdminOrEditor = $user->hasAnyRole(['admin', 'editor', 'super-admin']);
 
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -115,18 +120,32 @@ class AdminArticleController extends Controller
 
     public function create()
     {
+        Gate::authorize('create', Article::class);
+
         $categories = Category::all();
         $tags = Tag::all();
+
         return view('admin.articles.create', compact('categories', 'tags'));
     }
 
     public function store(Request $request)
     {
+        Gate::authorize('create', Article::class);
+
         $validated = $request->validate([
             'title' => 'required|max:255',
             'content' => ['required', new RequiredHtmlContent()],
             'category_id' => 'required|exists:categories,id',
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:5120',
+            'image' => [
+                'required',
+                'file',
+                'image',
+                'mimes:' . self::IMAGE_MIMES,
+                'mimetypes:' . self::IMAGE_MIMETYPES,
+                'extensions:' . self::IMAGE_MIMES,
+                'max:5120',
+                new SafeRasterImage(),
+            ],
             'tags' => 'required|array',
             'tags.*' => 'string',
             'is_breaking' => 'nullable|boolean',
@@ -134,36 +153,49 @@ class AdminArticleController extends Controller
             'status' => 'required|in:draft,published,scheduled',
             'scheduled_at' => 'nullable|date',
         ]);
-        // Tambahan data default
-        $validated['user_id'] = auth()->id();
-        $validated['is_breaking'] = $request->boolean('is_breaking', false);
 
-        // Slug unik
-        $slug = Str::slug($validated['title']);
-        $count = Article::where('slug', 'like', "{$slug}%")->count();
-        $validated['slug'] = $count ? "{$slug}-{$count}" : $slug;
+        $user = $request->user();
+        $canPublish = $user->can('publish', Article::class);
+
+        // Writer hanya boleh menyimpan draft miliknya; tidak boleh menerbitkan
+        // atau menandai breaking news.
+        if (! $canPublish && ($validated['status'] !== 'draft' || $request->boolean('is_breaking'))) {
+            abort(403, 'Penulis hanya dapat menyimpan artikel sebagai draft.');
+        }
+
+        $sanitizer = app(HtmlSanitizer::class);
+        $content = $sanitizer->sanitize($validated['content']);
+        if (trim(strip_tags($content)) === '') {
+            return back()->withInput()->withErrors(['content' => 'Konten artikel tidak boleh kosong.']);
+        }
+
+        $validated['content'] = $content;
+        $validated['user_id'] = $user->id;
+        $validated['is_breaking'] = $canPublish ? $request->boolean('is_breaking', false) : false;
+        $validated['status'] = $canPublish ? $validated['status'] : 'draft';
+
+        // Slug unik (termasuk terhadap artikel yang sudah di-soft delete).
+        $validated['slug'] = Article::uniqueSlug($validated['title']);
 
         // Excerpt auto
-        $validated['excerpt'] = Str::words(strip_tags($validated['content']), 25, '...');
+        $validated['excerpt'] = Str::words(strip_tags($content), 25, '...');
 
         // Handle status & scheduled_at
         if ($validated['status'] === 'published') {
             // Langsung terbit
             $validated['scheduled_at'] = now();
         } elseif ($validated['status'] === 'scheduled') {
-            if (!$request->filled('scheduled_at')) {
-                return back()->withErrors(['scheduled_at' => 'Tanggal terbit wajib diisi untuk jadwal publikasi.']);
+            if (! $request->filled('scheduled_at')) {
+                return back()->withInput()->withErrors(['scheduled_at' => 'Tanggal terbit wajib diisi untuk jadwal publikasi.']);
             }
             $validated['scheduled_at'] = \Carbon\Carbon::parse($request->input('scheduled_at'));
         } else {
-            // Draft → biarkan null
+            // Draft: biarkan null
             $validated['scheduled_at'] = null;
             $validated['status'] = 'draft';
-
         }
 
         // Simpan artikel
-        $imageFile = $validated['image'];
         unset($validated['image']);
         $article = Article::create($validated);
 
@@ -171,14 +203,14 @@ class AdminArticleController extends Controller
         $tags = collect($validated['tags'] ?? [])->map(function ($tag) {
             if (is_numeric($tag)) {
                 return (int) $tag; // tag lama
-            } else {
-                $slug = Str::slug($tag);
-                $newTag = \App\Models\Tag::firstOrCreate(
-                    ['slug' => $slug],
-                    ['name' => $tag]
-                );
-                return $newTag->id;
             }
+            $slug = Str::slug($tag);
+            $newTag = Tag::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $tag]
+            );
+
+            return $newTag->id;
         })->toArray();
         $article->tags()->sync($tags);
 
@@ -190,19 +222,25 @@ class AdminArticleController extends Controller
         }
 
         // Notifikasi jika writer
-        if (auth()->user()->hasRole('writer')) {
+        if ($user->hasRole('writer')) {
             $adminPhone = config('services.fonnte.admin_phone');
-            $msg = "📢 *Notifikasi Berita Baru*\n"
-                . "───────────────────────\n"
-                . "✍️ Penulis : *{$article->user->name}*\n"
-                . "📰 Judul   : *{$article->title}*\n"
-                . "📅 Tanggal : " . now()->format('d-m-Y H:i') . "\n"
-                . "───────────────────────\n"
-                . "⚠️ Status : *" . strtoupper($article->status) . "*\n\n"
-                . "👉 Silakan cek & review di dashboard admin:\n"
-                . url("/admin/articles/");
+            if (filled($adminPhone)) {
+                $msg = "📢 *Notifikasi Berita Baru*\n"
+                    . "━━━━━━━━━━━━━━━━━━━━━━\n"
+                    . "✍️ Penulis : *{$article->user->name}*\n"
+                    . "📰 Judul   : *{$article->title}*\n"
+                    . "📅 Tanggal : " . now()->format('d-m-Y H:i') . "\n"
+                    . "━━━━━━━━━━━━━━━━━━━━━━\n"
+                    . "📌 Status : *" . strtoupper($article->status) . "*\n\n"
+                    . "📲 Silakan cek & review di dashboard admin:\n"
+                    . url('/admin/articles/');
 
-            FonnteService::send($adminPhone, $msg);
+                try {
+                    FonnteService::send($adminPhone, $msg);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
         }
 
         return redirect()->route('admin.articles.index')->with('success', 'Berita berhasil ditambahkan!');
@@ -210,17 +248,7 @@ class AdminArticleController extends Controller
 
     public function edit(Article $article)
     {
-        $user = auth()->user();
-
-        // Admin & Editor boleh edit semua
-        if ($user->hasRole(['admin', 'editor', 'super-admin'])) {
-            // lanjut
-        } else {
-            // Writer hanya bisa edit artikelnya sendiri & status masih draft
-            if ($user->id !== $article->user_id || $article->status !== 'draft') {
-                abort(403, 'Anda tidak punya akses untuk mengedit artikel ini.');
-            }
-        }
+        Gate::authorize('update', $article);
 
         $categories = Category::all();
         $article->load('images');
@@ -231,6 +259,8 @@ class AdminArticleController extends Controller
 
     public function update(Request $request, Article $article)
     {
+        Gate::authorize('update', $article);
+
         $validated = $request->validate([
             'title' => 'required|max:255',
             'content' => ['required', new RequiredHtmlContent()],
@@ -238,30 +268,57 @@ class AdminArticleController extends Controller
             'delete_images' => 'nullable|array',
             'delete_images.*' => 'exists:media,id',
             'is_breaking' => 'nullable|boolean',
-            'lokasi_short' => 'nullable|string|max:255',
             'location_short' => 'nullable|string|max:255',
             'status' => 'required|in:draft,published,scheduled',
             'scheduled_at' => 'nullable|date',
             'tags' => 'nullable|array',
             'tags.*' => 'string',
-            'new_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:5048',
+            'new_images.*' => [
+                'nullable',
+                'file',
+                'image',
+                'mimes:' . self::IMAGE_MIMES,
+                'mimetypes:' . self::IMAGE_MIMETYPES,
+                'extensions:' . self::IMAGE_MIMES,
+                'max:5120',
+                new SafeRasterImage(),
+            ],
         ]);
 
+        $user = $request->user();
+        $canPublish = $user->can('publish', $article);
+
+        // Writer tidak boleh mengubah status terbit maupun breaking news.
+        if (! $canPublish && ($validated['status'] !== 'draft' || $request->boolean('is_breaking'))) {
+            abort(403, 'Penulis hanya dapat menyimpan artikel sebagai draft.');
+        }
+
+        $sanitizer = app(HtmlSanitizer::class);
+        $content = $sanitizer->sanitize($validated['content']);
+        if (trim(strip_tags($content)) === '') {
+            return back()->withInput()->withErrors(['content' => 'Konten artikel tidak boleh kosong.']);
+        }
+
         // Handle status & scheduled_at
-        if ($validated['status'] === 'published') {
-            if ($article->status !== 'published') {
-                $validated['scheduled_at'] = now();
+        if ($canPublish) {
+            if ($validated['status'] === 'published') {
+                if ($article->status !== 'published') {
+                    $validated['scheduled_at'] = now();
+                } else {
+                    $validated['scheduled_at'] = $article->scheduled_at;
+                }
+            } elseif ($validated['status'] === 'scheduled') {
+                if (! $request->filled('scheduled_at')) {
+                    return back()->withInput()->withErrors(['scheduled_at' => 'Tanggal terbit wajib diisi untuk jadwal publikasi.']);
+                }
+                $validated['scheduled_at'] = \Carbon\Carbon::parse($request->input('scheduled_at'));
             } else {
-                $validated['scheduled_at'] = $article->scheduled_at;
+                $validated['scheduled_at'] = null;
+                $validated['status'] = 'draft';
             }
-        } elseif ($validated['status'] === 'scheduled') {
-            if (!$request->filled('scheduled_at')) {
-                return back()->withErrors(['scheduled_at' => 'Tanggal terbit wajib diisi untuk jadwal publikasi.']);
-            }
-            $validated['scheduled_at'] = \Carbon\Carbon::parse($request->input('scheduled_at'));
         } else {
-            $validated['scheduled_at'] = null;
             $validated['status'] = 'draft';
+            $validated['scheduled_at'] = null;
         }
 
         // Update artikel
@@ -269,38 +326,42 @@ class AdminArticleController extends Controller
             'title' => $validated['title'],
             'status' => $validated['status'],
             'scheduled_at' => $validated['scheduled_at'],
-            'content' => $validated['content'],
-            'excerpt' => Str::words(strip_tags($validated['content']), 25, '...'),
-            'lokasi_short' => $validated['lokasi_short'] ?? null,
+            'content' => $content,
+            'excerpt' => Str::words(strip_tags($content), 25, '...'),
             'location_short' => $validated['location_short'] ?? null,
             'category_id' => $validated['category_id'],
-            'slug' => Str::slug($validated['title']),
-            'is_breaking' => $request->has('is_breaking') ? $validated['is_breaking'] : false,
-
+            'is_breaking' => $canPublish ? $request->boolean('is_breaking') : false,
         ];
-        // Catat siapa yang publish
-        if ($validated['status'] === 'published' && auth()->user()->hasRole(['admin', 'editor', 'super-admin'])) {
-            $data['published_by'] = auth()->id();
+
+        // Perbarui slug hanya jika judul berubah, dan pastikan tetap unik.
+        if ($validated['title'] !== $article->title) {
+            $data['slug'] = Article::uniqueSlug($validated['title'], $article->id);
         }
-        $data['updated_by'] = auth()->id();
+
+        // Catat siapa yang publish
+        if ($canPublish && $validated['status'] === 'published') {
+            $data['published_by'] = $user->id;
+        }
+        $data['updated_by'] = $user->id;
         $article->update($data);
+
         // Sinkronisasi tags
         $tags = collect($validated['tags'] ?? [])->map(function ($tag) {
             if (is_numeric($tag)) {
                 return (int) $tag;
-            } else {
-                $slug = Str::slug($tag);
-                $newTag = \App\Models\Tag::firstOrCreate(
-                    ['slug' => $slug],
-                    ['name' => $tag]
-                );
-                return $newTag->id;
             }
+            $slug = Str::slug($tag);
+            $newTag = Tag::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $tag]
+            );
+
+            return $newTag->id;
         })->toArray();
         $article->tags()->sync($tags);
 
         // Hapus gambar lama
-        if (!empty($validated['delete_images'])) {
+        if (! empty($validated['delete_images'])) {
             foreach ($validated['delete_images'] as $id) {
                 $media = $article->media()->find($id);
                 if ($media) {
@@ -321,19 +382,10 @@ class AdminArticleController extends Controller
         return redirect()->route('admin.articles.index')->with('success', 'Berita berhasil diperbarui!');
     }
 
-
-
-
     public function destroy(Article $article)
     {
-        $user = auth()->user();
+        Gate::authorize('delete', $article);
 
-        // Hanya admin/editor boleh hapus semua artikel
-        // Penulis hanya boleh hapus artikel sendiri
-        if ($user->hasRole('writer') && $article->user_id !== $user->id) {
-            return redirect()->route('admin.articles.index')
-                ->with('error', 'Anda tidak memiliki izin untuk menghapus artikel ini.');
-        }
         $article->clearMediaCollection('images');
 
         $article->delete();
@@ -343,25 +395,21 @@ class AdminArticleController extends Controller
 
     public function massDestroy(Request $request): RedirectResponse
     {
+        Gate::authorize('massDelete', Article::class);
+
         $request->validate([
             'selected_articles' => 'required|array',
             'selected_articles.*' => 'string|exists:articles,slug',
         ]);
-
-        $user = auth()->user();
-
-        // Cek role, hanya admin dan editor yang boleh
-        if (!$user->hasAnyRole(['admin', 'editor', 'super-admin'])) {
-            abort(403, 'Anda tidak memiliki izin untuk menghapus artikel.');
-        }
 
         $deletedCount = 0;
 
         DB::transaction(function () use ($request, &$deletedCount) {
             foreach ($request->input('selected_articles') as $slug) {
                 $article = Article::where('slug', $slug)->first();
-                if (!$article)
+                if (! $article) {
                     continue;
+                }
 
                 // Hapus media terkait
                 $article->clearMediaCollection('images');
@@ -370,16 +418,13 @@ class AdminArticleController extends Controller
                 $deletedCount++;
             }
         });
+
         return redirect()->route('admin.articles.index')->with('success', "$deletedCount berita berhasil dihapus.");
     }
 
     public function unpublish(Article $article)
     {
-        $user = auth()->user();
-
-        if (!$user->hasRole(['admin', 'editor'])) {
-            abort(403, 'Anda tidak punya izin untuk unpublish artikel ini.');
-        }
+        Gate::authorize('unpublish', $article);
 
         $article->update([
             'status' => 'draft',
@@ -389,5 +434,4 @@ class AdminArticleController extends Controller
         return redirect()->route('admin.articles.index')
             ->with('success', 'Artikel berhasil dikembalikan ke draft.');
     }
-
 }

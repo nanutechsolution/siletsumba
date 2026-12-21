@@ -5,10 +5,10 @@
             <a href="{{ url('/') }}" class="flex items-center gap-4 min-w-0">
                 <div class="min-w-0">
                     <h1 class="text-xl md:text-2xl font-bold text-red-600 dark:text-red-400 truncate">
-                        {{ $settings['site_name']->value ?? 'SILET SUMBA' }}
+                        {{ $settings['site_name']?->value ?? 'SILET SUMBA' }}
                     </h1>
                     <p class="text-xs text-gray-600 dark:text-gray-400 truncate">
-                        {{ $settings['site_description']->value ?? 'Berita & Inspirasi dari Sumba' }}
+                        {{ $settings['site_description']?->value ?? 'Berita & Inspirasi dari Sumba' }}
                     </p>
                 </div>
             </a>

@@ -116,9 +116,13 @@ class Article extends Model implements HasMedia
     public function getFullContentWithAdsAttribute()
     {
         $domain = 'siletsumba.com';
-        $prefix = $this->location_short
-            ? "<strong>{$this->location_short}, <span style='color:red;'>{$domain}</span></strong> - "
-            : "<strong><span style='color:red;'>{$domain}</span></strong> - ";
+
+        if ($this->location_short) {
+            $lokasi = e((string) $this->location_short);
+            $prefix = "<strong>{$lokasi}, <span style='color:red;'>{$domain}</span></strong> - ";
+        } else {
+            $prefix = "<strong><span style='color:red;'>{$domain}</span></strong> - ";
+        }
 
         $content = $this->content;
 
@@ -165,7 +169,8 @@ HTML;
         $domain = 'siletsumba.com';
 
         if ($this->location_short) {
-            $prefix = "<strong>{$this->location_short}, <span style='color:red;'>{$domain}</span></strong> - ";
+            $lokasi = e((string) $this->location_short);
+            $prefix = "<strong>{$lokasi}, <span style='color:red;'>{$domain}</span></strong> - ";
         } else {
             $prefix = "<strong><span style='color:red;'>{$domain}</span></strong> - ";
         }
@@ -182,6 +187,28 @@ HTML;
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /**
+     * Buat slug unik (tetap memperhitungkan artikel yang sudah di-soft delete).
+     */
+    public static function uniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = \Illuminate\Support\Str::slug($title) ?: 'berita';
+        $slug = $base;
+        $counter = 1;
+
+        while (
+            static::withTrashed()
+                ->where('slug', $slug)
+                ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $counter;
+            $counter++;
+        }
+
+        return $slug;
     }
     public function getIsPublishedAttribute($value)
     {

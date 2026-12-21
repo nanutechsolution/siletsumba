@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Article;
+use App\Models\Page;
+use App\Observers\ArticleObserver;
+use App\Observers\PageObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Article::observe(ArticleObserver::class);
+        Page::observe(PageObserver::class);
     }
 }

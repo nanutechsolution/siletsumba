@@ -50,7 +50,13 @@ class AdminCategoryController extends Controller
 
     public function destroy(Category $category)
     {
+        if ($category->articles()->withTrashed()->exists()) {
+            return redirect()->route('admin.categories.index')
+                ->with('error', 'Kategori "' . $category->name . '" masih memiliki artikel. Pindahkan artikel ke kategori lain terlebih dahulu sebelum menghapus kategori ini.');
+        }
+
         $category->delete();
+
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dihapus!');
     }
 }

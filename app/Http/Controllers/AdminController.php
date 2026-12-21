@@ -14,7 +14,7 @@ class AdminController extends Controller
         $user = auth()->user();
 
         // Cek role
-        $isAdmin = $user->hasRole('admin');
+        $isAdmin = $user->hasAnyRole(['admin', 'super-admin']);
 
         // Base query
         $articleQuery = Article::query();

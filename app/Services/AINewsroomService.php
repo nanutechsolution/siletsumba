@@ -638,35 +638,7 @@ class AINewsroomService
 
     public function sanitizeHtml(string $html): string
     {
-        $html = trim($html);
-        if ($html === '') {
-            return '';
-        }
-
-        $html = preg_replace('#<(script|style|iframe|object|embed|svg|math)[^>]*>.*?</\1>#is', '', $html) ?? $html;
-
-        $allowed = '<p><br><strong><b><em><i><u><h2><h3><h4><ul><ol><li><blockquote><a>';
-        $html = strip_tags($html, $allowed);
-
-        // Buang atribut event dan style inline.
-        $html = preg_replace('/\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
-        $html = preg_replace('/\s+style\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
-
-        // Hanya izinkan href http/https/mailto/relatif.
-        $html = preg_replace_callback(
-            '/\s+href\s*=\s*("([^"]*)"|\'([^\']*)\'|([^\s>]+))/i',
-            function ($matches) {
-                $url = trim($matches[2] ?? $matches[3] ?? $matches[4] ?? '');
-                if ($url === '' || !preg_match('#^(https?://|mailto:|/|\#)#i', $url)) {
-                    return '';
-                }
-
-                return ' href="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
-            },
-            $html
-        ) ?? $html;
-
-        return trim($html);
+        return app(\App\Services\HtmlSanitizer::class)->sanitize($html);
     }
 
     protected function parseJson(string $content): array
