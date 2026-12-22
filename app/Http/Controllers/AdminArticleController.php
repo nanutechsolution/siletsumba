@@ -143,7 +143,7 @@ class AdminArticleController extends Controller
                 'mimes:' . self::IMAGE_MIMES,
                 'mimetypes:' . self::IMAGE_MIMETYPES,
                 'extensions:' . self::IMAGE_MIMES,
-                'max:5120',
+                'max:7120',
                 new SafeRasterImage(),
             ],
             'tags' => 'required|array',
@@ -281,7 +281,7 @@ class AdminArticleController extends Controller
                 'mimes:' . self::IMAGE_MIMES,
                 'mimetypes:' . self::IMAGE_MIMETYPES,
                 'extensions:' . self::IMAGE_MIMES,
-                'max:5120',
+                'max:7120',
                 new SafeRasterImage(),
             ],
         ]);
